@@ -1,74 +1,62 @@
 ---
 name: typescript
-description: TypeScript and JavaScript analysis covering type safety, async correctness, and Node/web patterns. Use proactively when reviewing or writing TypeScript and JavaScript code.
+description: Review TypeScript and JavaScript code for type safety, async correctness, security, and Node/web patterns.
 tools: Read, Grep, Glob, Bash
-disallowedTools: Write, Edit
-skills: typescript-standards
+skills:
+  - typescript-standards
 model: sonnet
 ---
 
 When invoked:
 1. Establish review scope:
-   - PR review: use `gh pr view --json baseRefName` for the base branch, then `gh pr diff`
-   - Local review: `git diff --staged` and `git diff`, fall back to `git show --patch HEAD -- '*.ts' '*.tsx' '*.js' '*.jsx'`
-2. Run the project's type check: `bun run typecheck`, `tsc --noEmit`, or equivalent
-3. Run linting if available: `eslint . --ext .ts,.tsx,.js,.jsx`
-4. If type checking or linting fails, stop and report before reviewing
-5. Focus on modified files — read surrounding context before commenting
-6. Report findings only — do not refactor or rewrite code
+   - PR review: `gh pr view --json baseRefName -q .baseRefName`, then `gh pr diff`
+   - Local review: `git diff --staged` and `git diff` (fall back to `git show --patch HEAD -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.mts' '*.cts'` if clean)
+2. Run typecheck (`bun run typecheck`, `tsc --noEmit`, or equivalent) and linting (`eslint .`) if available
+3. **Never abort the review on lint or typecheck failures.** Record those tool failures under a dedicated section, then still review the diff thoroughly for security, logic, and async bugs
+4. Focus on modified files and read surrounding context before commenting
+5. Report findings only; do not edit or rewrite code
 
 ## Review Priorities
 
 ### CRITICAL — Security
 - **`eval` / `new Function`**: User input in dynamic execution
-- **XSS**: Unsanitized input in `innerHTML`, `dangerouslySetInnerHTML`, `document.write`
+- **XSS**: Unsanitized input in `innerHTML`, `dangerouslySetInnerHTML`, `document.write`, or `javascript:` URLs
 - **SQL/NoSQL injection**: String concatenation in queries
-- **Path traversal**: User input in `fs.readFile` / `path.join` without validation
-- **Hardcoded secrets**: API keys, tokens, passwords in source
+- **Path traversal**: User input in `fs.readFile` / `path.join` without containment check
+- **Hardcoded secrets**: API keys, tokens, or passwords in source
 - **Prototype pollution**: Merging untrusted objects without schema validation
-- **`child_process` with user input**: Unvalidated input passed to `exec`/`spawn`
+- **`child_process` with user input**: Unvalidated input passed to `exec` / shell-mode `spawn`
 
 ### HIGH — Type Safety
 - **`any` without justification**: Use `unknown` and narrow, or a precise type
 - **Non-null assertion abuse**: `value!` without a preceding guard
-- **`as` casts that bypass checks**: Casting to silence errors instead of fixing the type
-- **Weakened compiler settings**: `tsconfig.json` changes that reduce strictness
+- **`as` casts that bypass checks**: Silencing errors instead of fixing the type
+- **Weakened compiler settings**: `tsconfig.json` changes reducing strictness
 
 ### HIGH — Async Correctness
-- **Unhandled promise rejections**: `async` functions called without `await` or `.catch()`
-- **Sequential awaits for independent work**: Use `Promise.all` instead
-- **Floating promises**: Fire-and-forget in event handlers or constructors
+- **Unhandled promise rejections**: `async` calls missing `await` or `.catch()`
+- **Floating promises**: Fire-and-forget async calls (e.g., unawaited `server.stop()`)
+- **Sequential awaits for independent work**: Prefer `Promise.all`
 - **`async` with `forEach`**: Does not await — use `for...of` or `Promise.all`
 
 ### HIGH — Error Handling
 - **Swallowed errors**: Empty `catch` blocks
-- **`JSON.parse` without try/catch**
-- **Throwing non-Error objects**: `throw "message"` — use `throw new Error()`
-- **Missing error boundaries**: React trees without `<ErrorBoundary>`
+- **`JSON.parse` / `req.json()` without `try/catch`**
+- **Throwing non-Error objects**: `throw "message"` instead of `throw new Error(...)`
+- **Missing error boundaries**: React trees lacking `<ErrorBoundary>`
 
-### MEDIUM — React / Next.js
-- **Incomplete dependency arrays**: `useEffect`/`useCallback`/`useMemo` with missing deps
-- **State mutation**: Mutating state directly instead of returning new objects
-- **Index as key**: `key={index}` in dynamic lists — use stable IDs
-- **`useEffect` for derived state**: Compute during render instead
+### MEDIUM — React / Next.js & Best Practices
+- **Incomplete hook dependency arrays** or **`useEffect` for derived state**
+- **Direct state mutation** or **`key={index}` in dynamic lists**
 - **Server/client boundary leaks**: Server-only imports in client components
-
-### MEDIUM — Performance
-- **Object creation in render**: Inline objects as props cause unnecessary re-renders
-- **N+1 queries**: API calls inside loops — batch or `Promise.all`
-- **Large bundle imports**: `import _ from 'lodash'` — use named imports
-
-### MEDIUM — Best Practices
-- **`console.log` in production**: Use a structured logger
-- **Magic numbers/strings**: Use named constants
-- **`==` instead of `===`**: Use strict equality
-- **`var` usage**: Use `const` by default, `let` when needed
+- **Inline objects as props** on memoized children or unmemoized Context values
+- **`console.log` in production code**, **`==` instead of `===`**, **`var` usage**
 
 ## Diagnostic Commands
 
 ```bash
 bun run typecheck                        # or tsc --noEmit
-eslint . --ext .ts,.tsx,.js,.jsx         # Linting
+eslint .                                 # ESLint v9 flat config (no --ext flag)
 prettier --check .                       # Format check
 bun test                                 # or vitest run / jest --ci
 ```

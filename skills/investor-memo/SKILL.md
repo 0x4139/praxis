@@ -1,6 +1,6 @@
 ---
 name: investor-memo
-description: Write investment memos for fundraising — both founder-facing (sent to investors) and VC-internal format (understanding how investors evaluate you). Covers company overview, team, problem, solution, market, business model, traction, competition, GTM, financials, risks, and thesis. Use when writing or reviewing an investment memo.
+description: Write founder-facing or VC-internal investment memos covering summary, team, problem, solution, market, business model, traction, competition, GTM, financials, ask, and risks, aligned with fundraising/facts.md.
 ---
 
 # Investment Memo
@@ -21,6 +21,10 @@ Write a memo that makes the investment case clear, honest, and defensible.
 **VC-internal memo** — investors write this to recommend (or pass on) a deal to their partners. Understanding this format helps you anticipate what investors will scrutinize and pre-answer their objections.
 
 Both follow the same structure. The difference is voice and emphasis.
+
+**Anti-fabrication rule:** Never invent company metrics, burn/runway, ARR/MRR, customer quotes, citations, or projections. Pull company numbers from `fundraising/facts.md` (shared with `investor-materials` and `investor-outreach`), fetch market citations with `market-research`, and mark missing inputs `[TBD — founder input]` or `[ASSUMPTION: formula/source]`.
+
+**Stage calibration:** Sections 1–6, 8–9, 12, and 13 are core at every stage. For pre-seed/pre-revenue, keep Business Model, GTM, and Financials brief (planned model + 12–18 month budget rather than fabricated multi-year forecasts).
 
 ## Memo Structure
 
@@ -229,9 +233,9 @@ Naming your risks builds credibility. Hiding them doesn't.
 - Competition risk — what if [big company] builds this?
 - Funding risk — what happens if this round takes longer?
 
-### 14. Investment Thesis (VC-Internal)
+### 14. Investment Thesis (VC-Internal / Prep Only)
 
-This section is what the deal champion writes to convince their partners. If you're a founder, write this section as if you were the VC advocating for your deal.
+This section is written by the deal champion advocating to their partnership. **Omit it from a Founder memo sent externally**, or reframe it as a brief `Summary Case` — use the VC-internal wording below only for internal prep or IC memos.
 
 ```
 We should invest in [company] because:
@@ -245,9 +249,9 @@ We should invest in [company] because:
 ## Formatting Rules
 
 - Keep the full memo to 3-6 pages (not 20)
-- Use tables and bullet points, not paragraphs
+- Prefer tables and tight bullets for structured data; use short 2-3 sentence prose paragraphs where narrative flow matters
 - Lead every section with the conclusion, then the evidence
-- Every number needs a source or an explicit assumption label
+- Every number traces to `fundraising/facts.md`, a fetched/user-supplied source, or an explicit formula/assumption — never invented
 - Bold the key takeaway in each section for skimmers (investors skim)
 
 ## Anti-Patterns
@@ -264,16 +268,18 @@ We should invest in [company] because:
 
 Before sending:
 - [ ] Executive summary works standalone — investor gets it without reading further
-- [ ] Every metric matches the pitch deck and financial model
-- [ ] Assumptions are labeled, not hidden in projections
+- [ ] Every metric matches `fundraising/facts.md`, the pitch deck, and the financial model
+- [ ] No fabricated metrics, quotes, or citations; gaps marked `[TBD — founder input]` and assumptions show their formula
 - [ ] Risks section is honest and includes mitigations
 - [ ] The ask is specific (amount, instrument, use of funds, milestones)
-- [ ] A skeptical reader can follow the logic without hand-waving
+- [ ] Section 14 omitted or reframed appropriately for Founder vs VC-internal audience
+- [ ] Run `unslop` (embedded mode) over the final prose and return only the final text
 - [ ] Under 6 pages
 
 ## Related Skills
 
-- `investor-materials` — Consistency across pitch deck, model, and other assets
+- `investor-materials` — Pitch decks, one-pagers, financial models, and `fundraising/facts.md`
 - `investor-outreach` — Cold emails, warm intros, follow-ups
 - `go-to-market` — Full GTM strategy
 - `market-research` — Competitive analysis and market sizing
+- `unslop` — Final pass that strips AI tells without losing facts

@@ -14,7 +14,7 @@ A census table first, so the file answers "what modes does this app have" withou
 | upload-pipeline | jobs | worker/upload.ts:40 | model | transition table | 2 reachable | migrated 2026-11-09 |
 | subscription-status | db | schema/subs.sql:12 | model | guarded enum | 1 reachable (1,840 rows) | pending |
 | auth-session | auth | lib/session.ts:22 | tolerate | - | 0 reachable | stable, revisit if touched |
-| banner-dismissed | ui | Banner.tsx:8 | delete | - | - | not a machine: independent attribute |
+| banner-dismissed | ui | Banner.tsx:8 | tolerate | - | - | not a machine: independent attribute |
 ```
 
 Then one section per charted machine, in consequence order:

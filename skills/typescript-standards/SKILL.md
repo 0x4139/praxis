@@ -53,11 +53,11 @@ type Result<T> =
   | { success: true; data: T }
   | { success: false; error: string }
 
-// Zod for runtime validation at system boundaries
+// Zod v4: z.iso.datetime(); Zod v3: z.string().datetime()
 const CreateMarketSchema = z.object({
   name: z.string().min(1).max(200),
   description: z.string().min(1),
-  endDate: z.string().datetime(),
+  endDate: z.iso.datetime(),
 })
 type CreateMarket = z.infer<typeof CreateMarketSchema>
 ```
@@ -97,25 +97,33 @@ src/
 
 ## ESLint Configuration
 
-### Recommended Rules
+### Recommended `eslint.config.mjs` (ESLint v9 Flat Config)
 
-```json
-{
-  "extends": [
-    "eslint:recommended",
-    "plugin:@typescript-eslint/recommended",
-    "plugin:@typescript-eslint/recommended-type-checked"
-  ],
-  "rules": {
-    "@typescript-eslint/no-explicit-any": "error",
-    "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
-    "@typescript-eslint/consistent-type-imports": "error",
-    "@typescript-eslint/no-floating-promises": "error",
-    "no-console": ["warn", { "allow": ["warn", "error"] }],
-    "prefer-const": "error",
-    "no-var": "error"
-  }
-}
+```javascript
+import eslint from "@eslint/js"
+import tseslint from "typescript-eslint"
+
+export default tseslint.config(
+  eslint.configs.recommended,
+  ...tseslint.configs.recommendedTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+      "@typescript-eslint/consistent-type-imports": "error",
+      "@typescript-eslint/no-floating-promises": "error",
+      "no-console": ["warn", { allow: ["warn", "error"] }],
+      "prefer-const": "error",
+      "no-var": "error",
+    },
+  },
+)
 ```
 
 ### Prettier Integration
@@ -136,7 +144,7 @@ src/
 - `// @ts-ignore` without explanation
 - Mutation of function parameters or shared state
 - `var` declarations
-- Default exports (harder to refactor)
+- Default exports (harder to refactor) — except where frameworks require them, such as Next.js App Router (`page.tsx`, `layout.tsx`, `error.tsx`) and `React.lazy` dynamic imports
 - Deep nesting — use early returns
 - Magic numbers without named constants
 - Long functions (>50 lines) — split into smaller functions

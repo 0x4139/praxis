@@ -1,6 +1,6 @@
 ---
 name: harness-design
-description: Design agent harnesses for recurring workflows — the loop of roles, context boundaries, tools, observation handling, validation gates, and failure recovery around a model. Produces a harness spec document. Use when automating a recurring manual workflow into an agentic one (CI triage, PR review, research runs, support pipelines), when designing a multi-agent loop, or when an existing agent loop burns tokens or fails unpredictably. Skip for one-off tasks, single prompts, or single agent definitions — a harness is only for recurring work.
+description: Design specs for recurring agent workflows (CI triage, PR review, research loops, support pipelines): roles, context boundaries, tool gates, observation handling, validation isolation, and recovery. Skip one-off tasks.
 ---
 
 # Harness Design
@@ -36,11 +36,11 @@ Work through the steps in order. Each produces a section of the final harness sp
 | Trigger | What starts a run? (schedule, event, human) |
 | Inputs | What the harness receives, and its size/shape |
 | Output | The artifact a run must produce |
-| Verifier | How success is checked *mechanically* — test suite, schema, diff applied cleanly, human sign-off |
-| Human touchpoints | Where a person must approve, and where they may interrupt |
+| Verifier | How success is checked *mechanically* — test suite, schema validator, typecheck, diff applied cleanly, executable eval (human approval belongs in `Human touchpoints`, not here) |
+| Human touchpoints | Where a person must approve, review, or interrupt |
 | Volume | Runs per day/week — decides how much harness complexity is justified |
 
-**Rule:** no verifier, no harness. A harness that can't tell success from failure automates nothing — it just produces output faster.
+**Rule:** no mechanical verifier, no autonomous harness. If success can only be judged by a human, design a human-in-the-loop review draft flow rather than claiming autonomous verification.
 
 ### Step 2: Fix Capability Metrics and Tolerances
 
@@ -50,7 +50,7 @@ Before designing anything else, write down:
 - The tolerance on each (e.g., "resolution rate may drop at most 5% from the manual baseline"). No baseline yet? The first N runs establish it; freeze tolerances after.
 - The efficiency metric to optimize *afterward*: cost or tokens **per verified outcome**, never per run — and the cost target: what a verified outcome should cost once the harness is tuned
 
-These are frozen. Every later design choice — compaction, output truncation, cheaper models for sub-tasks — must stay within tolerance, and the tolerances themselves are not up for negotiation during optimization.
+These are frozen. Confirm Steps 1–2 (contract, metrics, tolerances, and cost target) with the user before designing Steps 3–8. Every later design choice — compaction, output truncation, cheaper models for sub-tasks — must stay within tolerance, and the tolerances themselves are not up for negotiation during optimization.
 
 ### Step 3: Roles and Context Boundaries
 
@@ -80,19 +80,19 @@ Define the tool surface per role.
 
 ### Step 5: Observation Handling
 
-Unmanaged tool output is the largest token leak in long loops.
+Unmanaged tool output is the largest token leak in long loops. Distinguish what your runtime supports:
 
-- **Large-output policy:** outputs over a threshold (~10 KB) enter context in full until the step that consumes them completes, then get replaced by a reference — a path or handle plus a short excerpt — retrievable on demand
-- **Log reduction:** build/test logs compress to the evidence that decisions need (failing test, exit status, exact error lines) with the full log archived; on any doubt, fall back to the raw log
-- **Never reduce silently:** a reduced observation says it was reduced and how to get the original
+- **Custom harness loops** (Python/TS/Pi): replace outputs over ~10 KB with a path/handle plus excerpt once the consuming step completes.
+- **Claude Code harnesses**: built-in context management owns eviction — keep observations small at the source instead by writing verbose command/test output to a temp file and returning only exit status, summary counts, and failing lines (with the path to the raw log).
+- **Never reduce silently:** a reduced observation states it was reduced and how to inspect the original.
 
 ### Step 6: Compaction Policy
 
 Decide *when* context gets summarized and *what must survive* — before the harness runs, not when the window fills.
 
-- Compact at natural boundaries (a subtask completes), not mid-reasoning
-- Compact only when projected savings beat the cost of doing it — frequent small compactions can cost more than they save on cached-prompt setups
-- List the invariants that survive every compaction: the goal, the verifier, current state, open failures
+- **Custom harness loops**: compact at natural boundaries only when projected savings beat compaction cost (frequent small compactions can hurt prompt-cache hit rates).
+- **Claude Code harnesses**: you cannot trigger cost-gated compaction directly; keep sessions bounded via subagents (one context per subtask) and persist state on disk (`spec/`, `plan/`, GitHub issues) so compaction or a fresh session loses nothing.
+- List the invariants that survive every compaction: the goal, the verifier, current state, open failures.
 
 ### Step 7: Validation That Never Leaks
 
@@ -110,7 +110,7 @@ Two levels, keep them labeled apart:
 
 ## Deliverable Format
 
-One harness spec containing, in order:
+Write the spec to `spec/spec-architecture-<workflow>-harness.md` (unless the user specifies another path) containing, in order:
 
 1. **Workflow contract** (Step 1)
 2. **Capability metrics and tolerances** (Step 2)
@@ -132,7 +132,10 @@ When the harness will run on Claude Code, close the spec with a mapping table:
 | Action gates | Permission settings and PreToolUse hooks |
 | Triggers | Hooks, slash commands, scheduled cloud agents, or cron + headless runs (`claude -p`) |
 | Advisory behavior | Skills (`skills/*/SKILL.md`) |
-| Verifier | Test commands, `make` targets, CI |
+| Verifier (development checks) | Test commands, `make` targets, linters the loop may see and iterate against |
+| Held-out checks | External CI job or wrapper script that runs **after** the agent finishes on frozen output — never inside the loop |
+| Observation reduction | Wrapper scripts redirecting verbose logs to disk and printing failing excerpts only (post-step eviction requires a custom runtime) |
+| Compaction / state survival | Subagent boundaries + on-disk artifacts (cost-gated compaction requires a custom runtime) |
 
 The dividing line: anything that must *always* happen belongs in hooks, permissions, or scripts (enforced); anything that guides judgment belongs in skills and agent prompts (advisory).
 

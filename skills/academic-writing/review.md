@@ -4,7 +4,7 @@ Read the paper as a skeptical reviewer hunting for reasons to reject. Answer eve
 
 ## The Hard Rule
 
-Every major claim — especially in the Abstract and Introduction — must be technically correct **and** explicitly supported by experimental evidence in the paper. Not supported → add evidence, weaken the claim, or delete it. No third option.
+Every major claim — especially in the Abstract and Introduction — must be technically correct **and** explicitly supported by experimental evidence in the paper. Not supported → supply real evidence from the user, insert `[RESULT NEEDED: ...]`, weaken the claim, or delete it. Never fabricate numbers, baselines, or citations.
 
 Maintain the claim-evidence map while revising:
 
@@ -65,5 +65,5 @@ What gets papers accepted: a real contribution (novel task, pipeline, module, fi
 
 1. Run the checklist against the full draft; answer from the paper, not from memory of the work.
 2. Mark every item `pass` / `needs revision` / `needs new experiment`.
-3. Fix `needs revision` items by editing claims, structure, or prose; `needs new experiment` items by running it or weakening the claim.
-4. Re-run until every high-risk item passes. Perfectionism is the correct calibration — assume the reviewer probes every weak point.
+3. Fix `needs revision` items by editing claims, structure, or prose; flag `needs new experiment` items to the author (or weaken/delete the claim) — never invent results.
+4. Cap self-review to **one pass per turn**, then hand the marked checklist and open `needs new experiment` / `[CITE: ...]` items to the user rather than looping into self-approval.

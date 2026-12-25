@@ -1,6 +1,6 @@
 ---
 name: academic-writing
-description: Write and revise academic papers — abstracts, introductions, related work, method, experiments, conclusions — with reviewer-facing structure, paragraph flow, and claim-evidence alignment. Use when drafting or rewriting a research paper or thesis section, checking whether a paper's section or paragraph flows, preparing a pre-submission self-review, or planning a paper's story. Core structure applies to any academic paper; section templates target empirical CS/ML papers.
+description: Draft and revise academic papers (abstracts, intros, related work, method, experiments, conclusions) with claim-evidence mapping, paragraph flow, and reviewer self-review. Targets empirical CS/ML papers.
 ---
 
 # Academic Writing
@@ -22,7 +22,9 @@ Write papers a reviewer can follow and can't easily reject. Structure carries th
 4. **Reverse-outline** each finished section (below).
 5. **Map claims to evidence.** Every major claim in Abstract/Introduction gets a row: `Claim | Evidence | Status: supported / needs evidence`. Unsupported claims get evidence, get weakened, or get cut.
 6. **Adversarial review.** Before submission, run `review.md` — the five rejection dimensions and the reviewer checklist.
-7. **Unslop.** Run the `unslop` skill over the finished prose and return only the final text. Leave equations, LaTeX, citations, and quoted results untouched, and keep the hedges the evidence requires.
+7. **Unslop.** Run the `unslop` skill over the finished prose and return only the final text. Leave equations, LaTeX, citations, and quoted results untouched; keep required evidence hedges, paper roadmaps, hourglass conclusion restatements, and defined CS/ML domain terms (`modality`, `vector`, `surface`, `paradigm`, `substrate`).
+
+**Evidence & anti-fabrication:** Never invent BibTeX entries, citations, prior-work claims, or experimental/ablation numbers. If a source or result has not been supplied by the user or retrieved in-session, insert `[CITE: ...]` or `[RESULT NEEDED: ...]` and ask the user to supply it.
 
 For a flow check alone, jump to Reverse Outlining below; for a review-only request, go straight to `review.md` — the story questions still apply when claims fail.
 
@@ -39,7 +41,7 @@ If these have no crisp answers, the problem is the research story, not the writi
 
 ## Paragraph Craft
 
-Every body paragraph has four parts (topic sentence, evidence, analysis, transition):
+Most body paragraphs carry four functions (topic sentence, evidence, analysis, transition) — treat this as a default, not a formula to force into every paragraph where a shorter move reads cleaner:
 
 - **Topic sentence** — first sentence states the paragraph's one message and ties to the thesis
 - **Evidence** — data, results, or citations that support it
@@ -54,7 +56,7 @@ Within a paragraph, each sentence relates to the previous one by cause, contrast
 
 1. Keep terminology stable — never rename a concept mid-paper
 2. Define every term before reusing it; nouns must be self-contained
-3. Visual quality is content: clean teaser and pipeline figures, minimal-ink tables, captions that carry information
+3. Visual quality is content: clean pipeline figures (and teaser figures where the venue expects them), minimal-ink tables, captions that carry information
 4. Build a mini-outline before drafting prose in any section
 5. State the "so what" early — why the reader should care, in the introduction, explicitly
 

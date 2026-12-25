@@ -1,13 +1,13 @@
 ---
 name: security-audit
-description: Multi-agent security audit that hunts vulnerabilities and then tries to disprove each one before it reaches the report, through seven stages — scope, model, hunt, verify, prove, report, patch. Use when the user asks for a security audit, security review, vulnerability hunt, threat model, or pentest-style code review; when they ask whether a change or a diff introduces a vulnerability; when auditing an AI-agent or MCP codebase for prompt injection, tool abuse, or excessive agency; or when triaging whether a reported security finding is real. Triggers on "security audit", "security review", "find vulnerabilities", "threat model", "is this exploitable", "pentest this", "audit my MCP server", "check for prompt injection", "is this finding real", "did I just ship a vuln". Loading this skill is guidance only — the full pipeline runs only on an explicit audit request.
+description: Adversarial multi-agent security audit (scope, model, hunt, verify, prove, report, patch) where separate voters try to disprove every candidate before reporting. Use for security audits, PR security reviews, threat models, MCP/prompt-injection checks, or triaging findings.
 ---
 
 # Security Audit
 
 Findings are produced by one role and judged by another. Hunters generate candidates, an adversarial panel tries to destroy them, and the lead tallies the votes without ever judging its own catch. Every mechanism here exists to hold those roles apart, because each harness built seriously for this arrived at the same conclusion independently: **an agent allowed to grade its own homework confidently validates everything it produces.**
 
-**Two modes.** Loaded for guidance, this skill answers security questions and reviews code inline — nothing is dispatched, nothing is written to disk. The full pipeline runs only on an explicit audit request, because it spends dozens of agents and tens of minutes. Ambiguous ask, one question: a quick look now, or a full audit?
+**Two modes.** Explicit review requests ("security audit", "security review this PR", "did I just ship a vuln", "audit my MCP server", "check for prompt injection", "pentest this") enter the pipeline directly (`quick` changes mode for a PR/diff, `scope.md` confirmation for a whole codebase). Pure how-to questions ("how should I prevent SSRF?") stay inline guidance — nothing dispatched, nothing written to disk. Only ask "quick look or full audit?" when the request is genuinely ambiguous.
 
 ## The Pipeline
 
@@ -60,6 +60,7 @@ These do not bend, and no stage may argue its way past one.
 
 ## Related Skills
 
+- `adversarial-review` — integrity and diff review for sandbagging, polite lies, silent fallbacks, test theatre, and regressions.
 - `security` agent — the fast proactive pass over freshly written code; shares this skill's exclusion set. Use it continuously, use this skill deliberately.
 - `distill` — when an audit's findings need to become tracked, ordered work rather than a document.
 - `harness-design` — when the audit itself should become a recurring automated workflow.

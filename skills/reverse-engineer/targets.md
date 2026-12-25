@@ -16,7 +16,8 @@ Signatures worth recognising on sight:
 
 | Bytes / marker | It is |
 |---|---|
-| `cf fa ed fe` / `ca fe ba be` | Mach-O (little-endian 64 / universal "fat") |
+| `cf fa ed fe` | Mach-O (little-endian 64-bit) |
+| `ca fe ba be` | Disambiguate bytes 4–7: small count (`<= 0x00000020`) = Mach-O universal "fat"; large version (`>= 0x0000002d`, e.g. `00 00 00 34`+) = Java `.class` |
 | `7f 45 4c 46` | ELF |
 | `4d 5a` | PE (DOS header; PE offset at `0x3c`) |
 | `50 4b 03 04` | Zip family — APK, AAB, IPA, MSIX, JAR, asar-adjacent |
@@ -32,10 +33,18 @@ No signature match, or a headerless blob, means the format must be asserted deli
 
 ## Workspace
 
-Work on a copy, in a reusable directory, and reuse an extraction that already exists.
+Work on a copy, in a reusable directory keyed by name **and** short hash so comparing two builds with the same filename never overwrites the first.
 
 ```sh
-D="${TMPDIR:-/tmp}/re/$(basename TARGET)"; mkdir -p "$D"; cp -c TARGET "$D/" 2>/dev/null || cp TARGET "$D/"
+# Single file (use HASH from frame.md)
+HASH="$( (shasum -a 256 TARGET 2>/dev/null || sha256sum TARGET) | cut -c1-8 )"
+D="${TMPDIR:-/tmp}/re/$(basename TARGET)-${HASH}"
+mkdir -p "$D"
+cp -c TARGET "$D/" 2>/dev/null || cp TARGET "$D/"
+
+# Directory / .app bundle
+# cp -cR TARGET "$D/" 2>/dev/null || cp -R TARGET "$D/"
+# For live PIDs or endpoints, skip copying and create "$D" for logs/captures only.
 ```
 
 `cp -c` is an instant copy-on-write clone on APFS and fails harmlessly elsewhere.
@@ -104,9 +113,12 @@ Ghidra headless also works and costs minutes, not seconds — it is the last res
 
 ## JavaScript — Electron and asar
 
+Ask the user before running `npx` (fetches packages from npm if not cached; prefer an already-installed `asar` binary):
+
 ```sh
-npx -y @electron/asar extract app.asar "$D/app"
+asar extract app.asar "$D/app"                       # or, with confirmation: npx -y @electron/asar extract app.asar "$D/app"
 jq -r .main "$D/app/package.json"
+# With confirmation if not installed locally:
 npx -y @electron/fuses read --app /path/to/App.app
 ```
 

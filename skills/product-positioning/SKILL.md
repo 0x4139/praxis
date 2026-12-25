@@ -1,6 +1,6 @@
 ---
 name: product-positioning
-description: Find what makes a product, service, or brand genuinely different and build positioning around it. Based on Seth Godin's Purple Cow principle — diagnose where messaging blends in with competitors, surface the differentiator being downplayed, and turn it into one concrete positioning move. Use when messaging sounds interchangeable, when writing landing pages, hero copy, taglines, one-liners, or pitch materials, when articulating a value proposition or differentiation, or when repositioning an offer.
+description: Diagnose where messaging blends in with competitors and turn a real, suppressed differentiator into one concrete positioning move (Purple Cow). Use for value propositions, landing-page differentiation, or GTM Step 4 positioning.
 ---
 
 # Product Positioning
@@ -55,7 +55,7 @@ Find the specific place where the business sounds like every other option in its
 The Blending Point:       [The specific place you sound like everyone else]
 Interchangeable Language: [Words or claims you share with competitors]
 What This Costs You:      [Why blending in here is actually hurting you]
-The Real Question:        [What you need to answer before moving forward]
+Question for Stage 2:      [What you need to answer before moving forward]
 ```
 
 ### Stage 2: Surface What's Being Downplayed
@@ -76,7 +76,7 @@ Find the thing about the business that's already true but gets left out of the p
 - The answer must be something already true about the business, not a new idea to invent
 - Never accept a generic strength ("better service", "more personal") — it must be specific
 - Nothing suppressed is obvious? Ask directly: "What have you been told to tone down?"
-- If, after probing, nothing genuinely different exists, say so — the honest output is "you don't have a positioning problem, you have a differentiation problem," and the next step is product/offer work (see `go-to-market` Steps 1–3), not messaging
+- If, after probing, nothing genuinely different exists, say so — the honest output is "you don't have a positioning problem, you have a differentiation problem," and the next step is product/offer work (revisiting customer pain and alternatives from `go-to-market` Steps 1–3 before messaging)
 
 **Deliverable:**
 
@@ -126,7 +126,16 @@ When all three stages are complete, produce a single positioning brief containin
 
 Keep it short. This is a decision document, not a strategy deck — the `go-to-market` skill covers the full strategy.
 
-If the user asked for specific copy (tagline, hero section, one-liner), write it after the brief, leading with the Stage 2 differentiator — the brief is the input, not the final answer.
+If the user asked for specific copy (tagline, hero section, one-liner), write it after the brief, leading with the Stage 2 differentiator — then run `unslop` (embedded mode) over the final copy.
+
+## Quality Gate
+
+Before delivering:
+- Diagnosis uses the user's and customers' actual words, not generic industry guesses
+- Differentiator is already true about the product (nothing invented)
+- Move is concrete and executable without a rebrand or new hires
+- Risks of leading with the differentiator are stated plainly
+- Final copy (if requested) passed through `unslop`
 
 ## Anti-Patterns
 
@@ -144,3 +153,4 @@ If the user asked for specific copy (tagline, hero section, one-liner), write it
 - `investor-materials` — Pitch decks that need a sharp differentiation story
 - `social-content` — Carrying the positioning move into platform-native content
 - `article-writing` — Long-form content that leads with the differentiator
+- `unslop` — Final pass for hero copy, taglines, and positioning briefs

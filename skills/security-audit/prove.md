@@ -30,7 +30,12 @@ A proof is only a proof if it could have failed.
 
 **Arm 2 — the negative control.** The same PoC with benign input, which must *not* produce the effect. This is what separates a real demonstration from a tautology. "The `exec` call executed something, therefore remote code execution" proves nothing: the negative control is what shows the attacker's input was the cause.
 
-**Arm 3 — the integrity check.** The tree hash matches its pre-run value, and the PoC touched no file under audit.
+**Arm 3 — the integrity check.** Verify no file under audit changed, excluding the newly added `poc/` directory:
+```sh
+git status --porcelain -- ':!poc/'     # must be empty
+git diff -- ':!poc/'                   # must be empty
+# (for non-git copies, compare sha256sum of all files excluding ./poc/)
+```
 
 All three arms pass, or the result is `failed-to-reproduce`.
 
@@ -43,7 +48,7 @@ All three arms pass, or the result is `failed-to-reproduce`.
 
 ## Recording
 
-Append to the finding file rather than rewriting it, so the static reasoning and the observation stay distinguishable.
+Append to the finding file (`findings/F*.md`) rather than rewriting it, so the static reasoning and the observation stay distinguishable.
 
 ```md
 ## Proof

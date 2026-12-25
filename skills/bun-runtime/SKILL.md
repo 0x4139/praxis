@@ -24,7 +24,7 @@ Use when: adopting Bun, migrating from Node, writing or debugging Bun scripts/te
 
 **Migration from Node**: Replace `node script.js` with `bun run script.js` or `bun script.js`. Run `bun install` in place of `npm install`; most packages work. Use `bun run` for npm scripts; `bun x` for npx-style one-off runs. Node built-ins are supported; prefer Bun APIs where they exist for better performance.
 
-**Vercel**: Set runtime to Bun in project settings. Build: `bun run build` or `bun build ./src/index.ts --outdir=dist`. Install: `bun install --frozen-lockfile` for reproducible deploys.
+**Vercel**: Set runtime to Bun in project settings. Build: `bun run build` or `bun build ./src/index.ts --outdir=dist --target=bun` (omitting `--target=bun` defaults to `browser`, breaking `Bun.serve` and Node built-ins). Install: `bun install --frozen-lockfile` for reproducible deploys.
 
 ## Examples
 
@@ -43,7 +43,10 @@ bun src/index.ts
 ### Scripts and env
 
 ```bash
-bun run --env-file=.env dev
+# Bun automatically loads .env, .env.local, and .env.<NODE_ENV>
+bun run dev
+# Pass --env-file only to load a non-default file
+bun run --env-file=.env.staging dev
 FOO=bar bun run script.ts
 ```
 
@@ -82,3 +85,8 @@ Bun.serve({
 - Commit the lockfile (`bun.lock` or `bun.lockb`) for reproducible installs.
 - Prefer `bun run` for scripts. For TypeScript, Bun runs `.ts` natively.
 - Keep dependencies up to date; Bun and the ecosystem evolve quickly.
+
+## Related Skills
+
+- `bun-backend` — HTTP routes, Zod validation, middleware, Redis caching, and `pg` pooling
+- `typescript-standards` — Naming, strict typing, and ESLint v9 flat config

@@ -1,7 +1,6 @@
 ---
 name: investor-materials
-description: Create and update pitch decks, one-pagers, investor memos, accelerator applications, financial models, and fundraising materials. Use when the user needs investor-facing documents, projections, use-of-funds tables, milestone plans, or materials that must stay internally consistent across multiple fundraising assets.
-
+description: Create and align pitch decks, one-pagers, accelerator applications, and financial models around one source of truth (fundraising/facts.md). Use for fundraising decks and models; use investor-memo for full investment memos.
 ---
 
 # Investor Materials
@@ -11,7 +10,7 @@ Build investor-facing materials that are consistent, credible, and easy to defen
 ## When to Activate
 
 - creating or revising a pitch deck
-- writing an investor memo or one-pager
+- writing a one-pager (use `investor-memo` for full investment memos)
 - building a financial model, milestone plan, or use-of-funds table
 - answering accelerator or incubator application questions
 - aligning multiple fundraising docs around one source of truth
@@ -20,7 +19,7 @@ Build investor-facing materials that are consistent, credible, and easy to defen
 
 All investor materials must agree with each other.
 
-Create or confirm a single source of truth before writing:
+Create or confirm `fundraising/facts.md` as the single source of truth shared across `investor-materials`, `investor-memo`, and `investor-outreach` before writing:
 - traction metrics
 - pricing and revenue assumptions
 - raise size and instrument
@@ -28,7 +27,7 @@ Create or confirm a single source of truth before writing:
 - team bios and titles
 - milestones and timelines
 
-If conflicting numbers appear, stop and resolve them before drafting.
+If conflicting numbers appear, stop and resolve them before drafting. Never invent missing figures — mark them `[TBD — founder input]`.
 
 ## Core Workflow
 
@@ -42,7 +41,7 @@ If conflicting numbers appear, stop and resolve them before drafting.
 
 ### Pitch Deck
 Recommended flow:
-1. company + wedge
+1. company + core differentiator
 2. problem
 3. solution
 4. product / demo
@@ -90,15 +89,17 @@ Include:
 ## Quality Gate
 
 Before delivering:
-- every number matches the current source of truth
-- use of funds and revenue layers sum correctly
+- every number matches `fundraising/facts.md`
+- financial model totals, burn/runway, and use-of-funds sums are verified programmatically (run a quick `python3 -c` check — never trust mental math)
 - assumptions are visible, not buried
 - the story is clear without hype language
 - the final asset is defensible in a partner meeting
 
 ## Related Skills
 
+- `product-positioning` — Differentiation story for deck narrative and one-liners
 - `investor-memo` — Full investment memo structure and template
+- `slides` — Building web-native HTML pitch decks
 - `go-to-market` — GTM strategy from problem statement to launch plan
 - `investor-outreach` — Cold emails, warm intros, follow-ups
 - `market-research` — Competitive analysis and market sizing

@@ -1,6 +1,6 @@
 # Execute
 
-Work the backlog off the **ticket frontier** — every open ticket whose blockers are all closed. Default is **solo mode**: take the next frontier ticket yourself, complete it, close it, recompute. Offer parallel agents only when the frontier holds several independent tickets and the user wants the wall-clock win; tickets are vertical slices with declared blocking edges, so frontier tickets are independent by construction — but never split one ticket across agents by layer.
+Work the backlog off the **ticket frontier** — every open ticket whose blockers are all closed. Default is **solo mode**: take the next frontier ticket yourself, complete it, close it, recompute. Offer parallel agents only when the frontier holds several independent tickets and the user wants the wall-clock win; tickets are vertical slices with declared blocking edges, so frontier tickets are independent by construction — never split one ticket across agents by layer.
 
 All state lives on GitHub — no local tracking files. Progress is `subIssuesSummary` on the epic; ordering is the native blocked-by graph.
 
@@ -8,47 +8,82 @@ All state lives on GitHub — no local tracking files. Progress is `subIssuesSum
 
 An epic with sub-issue tickets and dependencies (from `slice.md`), or any issue set with blocked-by edges. Ticket state queries: `track.md`.
 
-## Setup: One Worktree per Epic
+Ensure the `in-progress` label exists before assigning work (`gh label list --limit 1000`); create it with `gh label create in-progress --color 0E8A16 --description "Actively being implemented"` if missing.
+
+## Setup: Epic Integration Branch
+
+Resolve the default branch dynamically instead of assuming `main`:
 
 ```bash
-git checkout main && git pull origin main
-git worktree add ../epic-<name> -b epic/<name>
+DEFAULT_BRANCH=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@')
+: "${DEFAULT_BRANCH:=main}"
+git checkout "$DEFAULT_BRANCH" && git pull origin "$DEFAULT_BRANCH"
+git checkout -b "epic/<name>"
+git push -u origin "epic/<name>"
 ```
 
 Block on a dirty working tree; never use `--force` on any git operation.
 
+In **solo mode**, create one worktree for the epic:
+
+```bash
+git checkout "$DEFAULT_BRANCH"
+git worktree add "../epic-<name>" "epic/<name>"
+```
+
+In **parallel mode**, create **one isolated worktree and branch per frontier ticket** — never run two agents in the same worktree or branch:
+
+```bash
+git worktree add "../epic-<name>-<n>" -b "epic/<name>/issue-<n>" "epic/<name>"
+```
+
 ## The Loop
 
 1. **Compute the frontier** (query in `track.md`): open tickets, no open blockers, not already assigned or labeled `in-progress`.
-2. **Solo mode (default):** mark the next frontier ticket (`gh issue edit <n> --add-assignee @me --add-label in-progress`), implement it in the epic worktree against its acceptance criteria, post a completion comment, close it with the user's confirmation, recompute the frontier, repeat.
-3. **Parallel mode (on request):** confirm the wave with the user — list the frontier tickets and how many agents launch (cap at 3–5) — then mark each ticket as above and launch one subagent per ticket:
+2. **Claim a ticket** without creating conflicting state labels:
+   ```bash
+   gh issue edit <n> --add-assignee @me --remove-label ready-for-agent --add-label in-progress
+   ```
+   (Omit `--remove-label ready-for-agent` if the ticket does not currently carry that label.)
+3. **Solo mode (default):** implement the next frontier ticket in `../epic-<name>/` against its acceptance criteria, commit using `conventional-commits` (referencing `#<n>`), push `epic/<name>`, post a completion comment, close the ticket with the user's confirmation, recompute the frontier, repeat.
+4. **Parallel mode (on request):** confirm the wave with the user — list the frontier tickets and how many agents launch (cap at 3–5) — claim each ticket, create each ticket's isolated worktree/branch (`../epic-<name>-<n>` on `epic/<name>/issue-<n>`), and launch one subagent per ticket:
 
 ```
-You are implementing GitHub issue #<n> in the worktree at ../epic-<name>/ (branch epic/<name>).
+You are implementing GitHub issue #<n> in your isolated worktree at ../epic-<name>-<n>/
+(branch epic/<name>/issue-<n>, branched from epic/<name>).
 
-1. Read the issue: gh issue view <n> --comments — the body's "What to build" and
-   acceptance criteria are the contract; the spec it links is the context.
+1. Read the issue: gh issue view <n> --comments — "What to build" and acceptance
+   criteria are the contract; the linked spec is context.
 2. Work only within this ticket's scope. A needed change outside it → post an issue
    comment and stop; do not expand scope.
-3. Before creating or editing files, git pull --rebase origin epic/<name>.
-   Commit frequently: "Issue #<n>: <specific change>". Push after each commit.
-4. Merge conflicts are never resolved unilaterally — report in a comment and pause.
+3. Commit with conventional commits referencing #<n> (e.g. "feat(scope): summary (#<n>)").
+   Push your branch: git push -u origin epic/<name>/issue-<n>.
+4. Do NOT touch ../epic-<name>/ or any other ticket's worktree or branch.
+   Merge conflicts are never resolved unilaterally — report in a comment and pause.
 5. When acceptance criteria pass, post a completion comment summarizing what was
-   built and how it was verified. Do not close the issue.
+   built and how it was verified (prefix with "> *This was generated by AI during execution.*").
+   Do not close the issue.
 ```
 
-4. **On completion of any ticket** (either mode): verify the acceptance criteria yourself or with the user, close the ticket (`gh issue close <n> --comment "..."`), recompute the frontier, and pick up the newly unblocked tickets. Repeat until the epic's `subIssuesSummary.completed == total`.
+5. **Integrate and close (either mode):** verify acceptance criteria yourself or with the user. In parallel mode, merge each completed branch sequentially into `epic/<name>`, run the relevant tests, remove the ticket worktree (`git worktree remove ../epic-<name>-<n>`), and delete its branch (`git branch -d epic/<name>/issue-<n>`). Close the ticket (`gh issue close <n> --comment "..."` — remove `in-progress` label on close), recompute the frontier, and pick up newly unblocked tickets. Repeat until `subIssuesSummary.completed == total`.
 
 ## Coordination Rules
 
-- One ticket, one agent, whole slice — schema to UI to tests
-- Frontier tickets that unexpectedly collide on the same files: run them sequentially and record the missing edge as a native blocked-by dependency (the slice missed it)
-- Agents report conflicts and blockers as issue comments — the issue thread is the audit trail
-- The epic branch integrates continuously; nothing merges to main mid-epic
+- One ticket, one agent, one isolated worktree/branch, whole slice (schema to UI to tests)
+- Frontier tickets that unexpectedly collide on the same files: merge the first, rebase/rerun the second sequentially, and record the missing edge as a native blocked-by dependency (the slice missed it)
+- Agents report conflicts, scope questions, and completion notes as issue comments prefixed with `> *This was generated by AI during execution.*` (matching `triage.md`'s disclosure habit)
+- `epic/<name>` integrates continuously; nothing merges to the default branch mid-epic
 
 ## Epic Completion
 
-All sub-issues closed → offer to merge: `git checkout main && git pull && git merge epic/<name>`, push, close the epic issue, remove the worktree (`git worktree remove ../epic-<name>`), delete the branch. Milestone closes when its issues are done (`../project-management/issues-advanced.md`).
+All sub-issues closed → offer to merge:
+
+```bash
+git checkout "$DEFAULT_BRANCH" && git pull origin "$DEFAULT_BRANCH" && git merge "epic/<name>"
+git push origin "$DEFAULT_BRANCH"
+```
+
+Close the epic issue, remove any remaining worktree (`git worktree remove ../epic-<name>`), delete the epic branch, and close the milestone when its issues are done (`../project-management/issues-advanced.md`).
 
 ## Exit
 

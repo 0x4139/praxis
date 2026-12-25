@@ -6,7 +6,7 @@ Sweep wide and cheap. The output is a **candidate list**, not a set of charts �
 
 Ask once, in one line: the whole app, or a surface? A named surface — checkout, auth, the upload pipeline, one screen — is the better default, and if the user came with a symptom ("the spinner sometimes never stops") the surface is wherever that symptom lives.
 
-Then establish what the app *is* in four questions, because a mode is only a mode relative to a purpose: what does it do, who uses it, what does it talk to, and what must never happen to a user mid-flow.
+Then establish what the app *is* by answering four questions **from the codebase** (ask the user only if the repo does not tell you): what does it do, who uses it, what does it talk to, and what must never happen to a user mid-flow.
 
 ## Sweep by layer, not by file
 

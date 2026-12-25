@@ -1,6 +1,6 @@
 # Implementation Plan Template
 
-Copy verbatim. All front matter fields present, section headers exact (case-sensitive), tables with all columns, no placeholder text in the final plan. Status badge colors: `Completed` brightgreen, `In progress` yellow, `Planned` blue, `Deprecated` red, `On Hold` orange. URL-encode spaces in the badge path (`In%20progress`, `On%20Hold`).
+Copy verbatim. All required front matter fields present; delete unused optional fields. Section headers exact (case-sensitive), tables with all columns, no placeholder text in the final plan.
 
 ```md
 ---
@@ -15,7 +15,7 @@ tags: [Optional: e.g., `feature`, `upgrade`, `chore`, `architecture`, `migration
 
 # Introduction
 
-![Status: <status>](https://img.shields.io/badge/status-<status>-<status_color>)
+**Status:** `<status>`
 
 [A short concise introduction to the plan and the goal it is intended to achieve.]
 
@@ -31,7 +31,7 @@ tags: [Optional: e.g., `feature`, `upgrade`, `chore`, `architecture`, `migration
 
 ### Implementation Phase 1
 
-- GOAL-001: [Goal of this phase, e.g., "Implement feature X", "Refactor module Y"]
+- **GOAL-001**: [Goal of this phase, e.g., "Implement feature X", "Refactor module Y"]
 
 | Task | Description | Completed | Date |
 |------|-------------|-----------|------|
@@ -40,7 +40,7 @@ tags: [Optional: e.g., `feature`, `upgrade`, `chore`, `architecture`, `migration
 
 ### Implementation Phase 2
 
-- GOAL-002: [Goal of this phase]
+- **GOAL-002**: [Goal of this phase]
 
 | Task | Description | Completed | Date |
 |------|-------------|-----------|------|

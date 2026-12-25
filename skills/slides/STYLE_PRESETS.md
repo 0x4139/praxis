@@ -1,6 +1,6 @@
 # Style Presets Reference
 
-Curated visual styles for `frontend-slides`.
+Curated visual styles for `slides`.
 
 Use this file for:
 - the mandatory viewport-fitting CSS base
@@ -41,18 +41,18 @@ Copy this block into every generated presentation and then theme on top of it.
    VIEWPORT FITTING: MANDATORY BASE STYLES
    =========================================== */
 
-html, body {
-    height: 100%;
-    overflow-x: hidden;
-}
-
 html {
     scroll-snap-type: y mandatory;
     scroll-behavior: smooth;
+    overflow-x: clip;
+}
+
+body {
+    margin: 0;
 }
 
 .slide {
-    width: 100vw;
+    width: 100%;
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
@@ -76,8 +76,8 @@ html {
     --title-size: clamp(1.5rem, 5vw, 4rem);
     --h2-size: clamp(1.25rem, 3.5vw, 2.5rem);
     --h3-size: clamp(1rem, 2.5vw, 1.75rem);
-    --body-size: clamp(0.75rem, 1.5vw, 1.125rem);
-    --small-size: clamp(0.65rem, 1vw, 0.875rem);
+    --body-size: clamp(0.9rem, 1.5vw, 1.125rem);
+    --small-size: clamp(0.75rem, 1vw, 0.875rem);
 
     --slide-padding: clamp(1rem, 4vw, 4rem);
     --content-gap: clamp(0.5rem, 2vw, 2rem);
@@ -106,7 +106,7 @@ html {
 
 img, .image-container {
     max-width: 100%;
-    max-height: min(50vh, 400px);
+    max-height: min(60vh, 540px);
     object-fit: contain;
 }
 
@@ -124,7 +124,7 @@ img, .image-container {
         --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
         --content-gap: clamp(0.3rem, 1vw, 0.75rem);
         --title-size: clamp(1.1rem, 4vw, 2rem);
-        --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+        --body-size: clamp(0.9rem, 1.2vw, 0.95rem);
     }
 
     .nav-dots, .keyboard-hint, .decorative {
@@ -136,8 +136,8 @@ img, .image-container {
     :root {
         --slide-padding: clamp(0.4rem, 2vw, 1rem);
         --title-size: clamp(1rem, 3.5vw, 1.5rem);
-        --h2-size: clamp(0.9rem, 2.5vw, 1.25rem);
-        --body-size: clamp(0.65rem, 1vw, 0.85rem);
+        --h2-size: clamp(0.95rem, 2.5vw, 1.25rem);
+        --body-size: clamp(0.9rem, 1vw, 0.95rem);
     }
 }
 
@@ -154,7 +154,8 @@ img, .image-container {
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
-        transition-duration: 0.2s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 
     html {
@@ -174,6 +175,8 @@ img, .image-container {
 - if anything feels cramped, split the slide
 
 ## Mood to Preset Mapping
+
+Every preset lists a CDN font pairing. Always declare fallback system fonts (for example `"Space Grotesk", system-ui, -apple-system, sans-serif` or `"Cormorant Garamond", Georgia, serif`) so decks remain readable offline. For strictly offline distribution, inline WOFF2 `@font-face` rules or use installed system fonts.
 
 | Mood | Good Presets |
 |------|--------------|

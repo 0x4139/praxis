@@ -35,7 +35,7 @@ Profiles change **breadth and redundancy, never the evidence bar**. A finding co
 |---------|---------|--------------|----------|
 | **quick** | One generalist sweep plus the obvious-things pass | Panel of 3 on each candidate | A diff, a single feature, a fast answer |
 | **standard** | One hunter per selected class | Panel of 3, plus a boundary hunter | The default for a real audit |
-| **deep** | Two waves — cheap triage, then deep hunters on hotspots — plus wildcard | Panel of 3, plus a second pass on anything upgraded | A codebase that has never been audited, or one about to be exposed |
+| **deep** | Two waves — cheap triage, then deep hunters on hotspots — plus wildcard | Panel of 3, plus a tie-break voter on any split | A codebase that has never been audited, or one about to be exposed |
 
 One number is worth stating to the user up front: **a single run finds roughly half of what repeated runs find**, and what it finds skews toward the simpler bugs. Deep buys redundancy against that, not a different standard.
 
@@ -54,10 +54,13 @@ Create `audit/<date>-<target>/`. Everything the run produces lives there:
 | `architecture.md` | model | What the system is and who can reach it |
 | `invariants.md` | model | The rules, what enforces each, and where |
 | `ledger.md` | model, then hunt | One row per unit of work, with status and evidence |
-| `candidates/C*.md` | hunt | One candidate per file |
+| `candidates/C*.md` | hunt | One candidate per file (hunter's full write-up) |
+| `briefs/C*.md` | lead | Stripped claim brief handed to voters (no hunter severity, confidence, or persuasion) |
 | `votes/C*-<lens>.md` | verify | One vote per file, written before any tally |
+| `findings/F*.md` | report / prove | Confirmed findings; `prove.md` appends evidence tiers here |
+| `notes/hardening.md` | hunt / verify | Non-vulnerability hardening observations (never promoted to findings) |
 | `REPORT.md` | report | The artifact a human reads |
-| `patches/F*.diff` | patch | On request, never applied |
+| `patches/F*.diff` | patch | On request, never applied (redacted note + rotation plan for secrets) |
 
 The lead is the only writer of shared files. Subagents write their own files and return a
 path and an id — never a payload.

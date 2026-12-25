@@ -46,7 +46,7 @@ Think the logic through, pick one template, revise many times.
 **The challenge passage (the most important paragraphs):**
 - Build the chain: general challenge → traditional methods and their limit → recent methods and their limit *with the technical reason* → the remaining limitation, which must be exactly what your method solves
 - A challenge = observable limitation + technical reason. Both, always.
-- For novel tasks with no direct prior work: `This problem is challenging for three reasons. First... Second... Finally...`
+- For novel tasks with no direct prior work: enumerate only the distinct challenges the problem actually has (`This problem is challenging because...`), without forcing a triad.
 - **Never** present a naive solution and then your improvement over it — it erases curiosity and reads as a patch, regardless of the work's actual novelty
 
 **The pipeline passage:**
@@ -73,7 +73,7 @@ Think the logic through, pick one template, revise many times.
 
 **The module triad** (every subsection):
 1. **Motivation** — problem-driven: `A remaining challenge is ...` — because problem X exists, module Y
-2. **Design** — define structures (`We represent ... with ...`), then the forward pass in strict order (`Given [input], we first ... then ... finally ...`), then what the output feeds
+2. **Design** — define structures (`We represent ... with ...`), then trace the forward pass in actual execution order, then what the output feeds
 3. **Advantage** — why this beats the alternatives, tied to measurable behavior
 
 **Overview subsection:** setting in 1–2 sentences, core contribution in 1–2, pointer to the pipeline figure, and a map of what each subsection covers.

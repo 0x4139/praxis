@@ -1,6 +1,6 @@
 # Record
 
-Write `FINDINGS.md` into the workspace. This is the stage leanrea and most RE tooling skip entirely — they answer in chat and the understanding evaporates. The document is the deliverable, because the next person to ask this question should not have to re-derive it.
+Write `FINDINGS.md` into the workspace. Answering only in chat lets the evidence evaporate; the document is the deliverable so the next person does not have to re-derive it.
 
 Load `evidence.md` before writing. Every claim gets a label and a locator; that is not a style preference, and `close.md` checks it.
 

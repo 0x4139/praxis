@@ -33,7 +33,15 @@ A spec defines **what** must be true — requirements, constraints, interfaces, 
 2. **Interview the gaps.** Missing constraint, undefined term, unmeasurable criterion — ask the user; never invent requirements.
 3. **Fill the template** top to bottom, keeping identifier discipline: each `REQ-`/`CON-`/`AC-`/etc. declared once, referenced freely.
 4. **Trace acceptance criteria to requirements.** A requirement no criterion verifies is untestable; a criterion tied to no requirement is scope creep.
-5. **Hand off.** A spec is executed via `implementation-plan.md` and tracked as issues via `issues.md`.
+5. **Validate identifiers** before finalizing — must return zero rows:
+   ```bash
+   SPEC_FILE="spec/spec-<purpose>-<description>.md"
+   grep -oE '^- \*\*(REQ|SEC|CON|GUD|PAT|AC|EXT|SVC|INF|DAT|PLT|COM)-[0-9]+\*\*:' "$SPEC_FILE" \
+     | sed -E 's/^- \*\*([A-Z]+-[0-9]+)\*\*:.*/\1/' | sort | uniq -d
+   grep -oE '\| (REQ|SEC|CON|GUD|PAT|AC|EXT|SVC|INF|DAT|PLT|COM)-[0-9]+ \|' "$SPEC_FILE" \
+     | sed -E 's/.*(([A-Z]+)-[0-9]+).*/\1/' | sort | uniq -d
+   ```
+6. **Hand off.** A spec is executed via `implementation-plan.md` and tracked as issues via `issues.md`.
 
 ## Common Mistakes
 

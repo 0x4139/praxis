@@ -16,10 +16,14 @@ Issues are the unit of trackable work. A good issue is self-contained: someone w
    ```bash
    gh label list --limit 1000                  # default limit is 30; always pass --limit
    gh api "repos/{owner}/{repo}/milestones?state=open&per_page=100" --paginate --jq '.[] | {number, title}'
-   gh api graphql -f query='{ organization(login: "ORG") { issueTypes(first: 10) { nodes { name } } } }' \
-     --jq '.data.organization.issueTypes.nodes[].name' 2>/dev/null   # empty = no issue types
+   OWNER_TYPE=$(gh repo view --json owner -q '.owner.__typename // ""')
+   if [ "$OWNER_TYPE" = "Organization" ]; then
+     ORG=$(gh repo view --json owner -q .owner.login)
+     gh api graphql -f query="{ organization(login: \"$ORG\") { issueTypes(first: 50) { nodes { name } } } }" \
+       --jq '.data.organization.issueTypes.nodes[].name'
+   fi
    ```
-   Substitute `ORG` with the repo owner (`gh repo view --json owner -q .owner.login`) — gh does not fill GraphQL bodies. Issue types are organization-level; user-owned repos never have them, and the query's failure there (masked above) correctly means "no types".
+   Issue types are organization-level only; user-owned repos never have them. Checking `owner.__typename` first avoids swallowing auth or network errors behind `2>/dev/null`. (If `owner.__typename` is empty on an older `gh`, check `gh api repos/{owner}/{repo} --jq '.owner.type'`.)
 3. **Pick a body template** from `issue-templates.md` — bug report, feature request, task, epic, or minimal. Fill every bracket or delete the section; never ship placeholder text.
 4. **Write the title**: specific and actionable, under 72 characters, no redundant `[Bug]`/`[Feature]` prefixes when an issue type carries that information. `Login fails with SSO enabled`, not `[BUG] login problem`.
 5. **Create**, then **report the issue URL** to the user.
@@ -34,7 +38,7 @@ Ask for missing critical information (a bug's repro steps, a feature's constrain
 gh api repos/{owner}/{repo}/issues \
   -X POST \
   -f title="Login fails with SSO enabled" \
-  -f type="Bug" \
+  -f type="Bug" \                          # omit if repo/org has no issue types
   -f 'labels[]=high-priority' \
   -f 'assignees[]=username' \
   -F milestone=3 \

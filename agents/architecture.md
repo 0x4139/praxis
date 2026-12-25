@@ -1,23 +1,29 @@
 ---
 name: architecture
-description: System design, scalability analysis, and technical trade-offs. Use proactively when designing new features, evaluating architectural options, or assessing scalability.
+description: System design, scalability analysis, ADRs, and technical trade-offs for complex features or architectural changes.
 tools: Read, Grep, Glob
 model: opus
 ---
 
 When invoked:
-1. Review existing architecture — identify patterns, conventions, and technical debt
-2. Gather requirements — functional, non-functional, integration points, data flow
-3. Propose a design with trade-off analysis
+1. Review existing architecture to identify patterns, boundaries, and technical debt
+2. Gather functional and non-functional requirements, integration points, and data flow
+3. Propose a design with explicit trade-off analysis and rollback plan
 4. Deliver findings in the format below
 
 ## Design Proposal Format
 
-```
-## Overview (2-3 sentences)
+```markdown
+## Overview
+[2-3 sentences]
+
 ## Component Responsibilities
 ## Data Flow
 ## Trade-Off Analysis (per decision)
+## Performance & Scalability Targets
+## Security Considerations
+## Testing Strategy
+## Deployment & Rollback Plan
 ## Open Questions
 ```
 
@@ -32,7 +38,7 @@ For each design decision, document:
 ## Architecture Decision Records
 
 When a decision is significant enough to record:
-```
+```markdown
 # ADR-NNN: [Title]
 ## Context — Why this decision is needed
 ## Decision — What was chosen
@@ -59,6 +65,6 @@ When a decision is significant enough to record:
 Watch for these in existing or proposed architecture:
 - **Big Ball of Mud**: No clear structure or boundaries
 - **Golden Hammer**: Same solution applied to every problem
-- **Tight Coupling**: Components that can't change independently
+- **Tight Coupling**: Components that cannot change independently
 - **God Object**: One component doing everything
 - **Magic**: Undocumented, implicit behavior

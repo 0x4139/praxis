@@ -104,20 +104,22 @@ func TestParseConfig(t *testing.T) {
 ```go
 func TestUser(t *testing.T) {
     db := setupTestDB(t)
+    repo := NewUserRepo(db)
 
     t.Run("Create", func(t *testing.T) {
-        user := &User{Name: "Alice"}
-        err := db.CreateUser(user)
-        if err != nil {
+        user := &User{ID: "create-id", Name: "Alice"}
+        if err := repo.CreateUser(user); err != nil {
             t.Fatalf("CreateUser failed: %v", err)
-        }
-        if user.ID == "" {
-            t.Error("expected user ID to be set")
         }
     })
 
     t.Run("Get", func(t *testing.T) {
-        user, err := db.GetUser("alice-id")
+        // Seed independently so `go test -run "TestUser/Get"` passes standalone
+        seed := &User{ID: "alice-id", Name: "Alice"}
+        if err := repo.CreateUser(seed); err != nil {
+            t.Fatalf("seed CreateUser failed: %v", err)
+        }
+        user, err := repo.GetUser("alice-id")
         if err != nil {
             t.Fatalf("GetUser failed: %v", err)
         }
@@ -135,18 +137,19 @@ func TestParallel(t *testing.T) {
     tests := []struct {
         name  string
         input string
+        want  string
     }{
-        {"case1", "input1"},
-        {"case2", "input2"},
-        {"case3", "input3"},
+        {"case1", "input1", "INPUT1"},
+        {"case2", "input2", "INPUT2"},
+        {"case3", "input3", "INPUT3"},
     }
 
     for _, tt := range tests {
-        tt := tt
         t.Run(tt.name, func(t *testing.T) {
             t.Parallel()
-            result := Process(tt.input)
-            _ = result
+            if got := Process(tt.input); got != tt.want {
+                t.Errorf("Process(%q) = %q; want %q", tt.input, got, tt.want)
+            }
         })
     }
 }
@@ -162,6 +165,8 @@ func setupTestDB(t *testing.T) *sql.DB {
     if err != nil {
         t.Fatalf("failed to open database: %v", err)
     }
+    // Keep one connection so concurrent queries share the same in-memory DB
+    db.SetMaxOpenConns(1)
 
     t.Cleanup(func() { db.Close() })
 
@@ -200,7 +205,12 @@ func TestRender(t *testing.T) {
             golden := filepath.Join("testdata", tt.name+".golden")
 
             if *update {
-                os.WriteFile(golden, got, 0644)
+                if err := os.MkdirAll(filepath.Dir(golden), 0o755); err != nil {
+                    t.Fatalf("failed to create golden dir: %v", err)
+                }
+                if err := os.WriteFile(golden, got, 0o644); err != nil {
+                    t.Fatalf("failed to update golden file: %v", err)
+                }
             }
 
             want, err := os.ReadFile(golden)
@@ -230,10 +240,16 @@ type MockUserRepository struct {
 }
 
 func (m *MockUserRepository) GetUser(id string) (*User, error) {
+    if m.GetUserFunc == nil {
+        return nil, errors.New("unexpected call to GetUser")
+    }
     return m.GetUserFunc(id)
 }
 
 func (m *MockUserRepository) SaveUser(user *User) error {
+    if m.SaveUserFunc == nil {
+        return errors.New("unexpected call to SaveUser")
+    }
     return m.SaveUserFunc(user)
 }
 
@@ -276,8 +292,10 @@ func BenchmarkSort(b *testing.B) {
             data := generateRandomSlice(size)
             b.ResetTimer()
             for i := 0; i < b.N; i++ {
+                b.StopTimer()
                 tmp := make([]int, len(data))
                 copy(tmp, data)
+                b.StartTimer()
                 sort.Ints(tmp)
             }
         })
@@ -295,7 +313,7 @@ func FuzzParseJSON(f *testing.F) {
     f.Add(`""`)
 
     f.Fuzz(func(t *testing.T, input string) {
-        var result map[string]interface{}
+        var result map[string]any
         err := json.Unmarshal([]byte(input), &result)
         if err != nil {
             return
@@ -325,7 +343,10 @@ func TestHealthHandler(t *testing.T) {
         t.Errorf("got status %d; want %d", resp.StatusCode, http.StatusOK)
     }
 
-    body, _ := io.ReadAll(resp.Body)
+    body, err := io.ReadAll(resp.Body)
+    if err != nil {
+        t.Fatalf("read body: %v", err)
+    }
     if string(body) != "OK" {
         t.Errorf("got body %q; want %q", body, "OK")
     }

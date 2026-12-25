@@ -1,6 +1,6 @@
 # Script
 
-Write the voice-over as the spine of the film — spoken language, timed to the second, every line traceable to the brief. **Synthesis from the brief**: a missing decision means one targeted round back to the user (`../distill/elicit.md` § Targeted Round), not an invention.
+Write the voice-over as the spine of the film — spoken language, timed to the second, every line traceable to the brief. **Synthesis from the brief**: a missing decision means one short targeted round (only the blocking questions, each with a recommended answer), not an invention.
 
 ## The Five Beats
 
@@ -15,10 +15,11 @@ Write the voice-over as the spine of the film — spoken language, timed to the 
 ## VO Rules
 
 - Write for the ear: contractions, short sentences, one idea per line. Read it aloud.
-- Pace **2.3 words/sec** (≈140 wpm); technical lines slow to ~2.0. Budgets: 30s ≈ 69 words · 60s ≈ 138 · 90s ≈ 207.
+- Pace **2.3 words/sec** (≈140 wpm); technical lines slow to ~2.0. Budgets (accounting for `+0.4s` breathing room per line and ~1–2s visual holds): 30s ≈ 55–60 words · 60s ≈ 115–125 · 90s ≈ 175–185.
 - `line_seconds = words / pace + 0.4` breathing room; visual-only beats ≥1.0s.
 - Over budget → cut words, never widen the runtime silently.
 - **Voice**: brand examples in the brief → derive voice with the `article-writing` skill's method. None → plain-spoken default: confident, concrete, zero jargon the audience wouldn't use.
+- **Unslop pass**: run `unslop` (embedded mode) over the VO lines so they read like spoken human prose, not slogans.
 
 ## Format
 
@@ -29,8 +30,8 @@ Write `media/<slug>/script.md` — the timing column here becomes the master tim
 
 | # | Beat | VO line | Visual intent | Motion note | t (s) |
 |---|------|---------|---------------|-------------|-------|
-| 1 | Hook | Shipping software still means a dozen manual steps. | Checklist stacking up | items fall in, stagger | 0.0–4.8 |
-| 2 | Problem | Someone forgets one, and the release breaks at 2am. | One item turns red | red shake, hard cut on "breaks" | 4.8–9.4 |
+| 1 | Hook | Shipping software still means a dozen manual steps. | Checklist stacking up | items fall in, stagger | 0.0–3.9 |
+| 2 | Problem | Someone forgets one, and the release breaks at 2am. | One item turns red | red shake, hard cut on "breaks" | 3.9–8.2 |
 | … | | | | | |
 ```
 

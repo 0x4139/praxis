@@ -1,10 +1,9 @@
 ---
 name: slides
-description: Create stunning, animation-rich HTML presentations from scratch or by converting PowerPoint files. Use when the user wants to build a presentation, convert a PPT/PPTX to web, or create slides for a talk/pitch. Helps non-designers discover their aesthetic through visual exploration rather than abstract choices.
-user-invocable: false
+description: Build zero-dependency HTML presentations from scratch or by converting PPT/PPTX files, with visual style exploration and viewport-fit checks. Use for talk decks, pitch decks, workshops, or PowerPoint-to-web conversion.
 ---
 
-# Frontend Slides
+# Slides
 
 Create zero-dependency, animation-rich HTML presentations that run entirely in the browser.
 
@@ -90,12 +89,11 @@ Use the density limits and mandatory CSS block in `STYLE_PRESETS.md`.
 
 ### 6. Validate
 
-Check the finished deck at these sizes:
-- 1920x1080
-- 1280x720
-- 768x1024
-- 375x667
-- 667x375
+Check the finished deck at these minimum sizes (matching `STYLE_PRESETS.md`):
+- Desktop: `1920x1080`, `1440x900`, `1280x720`
+- Tablet: `1024x768`, `768x1024`
+- Mobile: `375x667`, `414x896`
+- Landscape phone: `667x375`, `896x414`
 
 If browser automation is available, use it to verify no slide overflows and that keyboard navigation works.
 
@@ -126,7 +124,7 @@ Keep conversion cross-platform. Do not rely on macOS-only tools when Python can 
 ### HTML / CSS
 
 - Use inline CSS and JS unless the user explicitly wants a multi-file project.
-- Fonts may come from Google Fonts or Fontshare.
+- Fonts may come from Google Fonts or Fontshare when online; always pair with a local fallback stack (`system-ui`, `Georgia`, `ui-monospace`) so offline viewing stays intact. For strictly offline decks, embed `@font-face` WOFF2 data or stick to installed system fonts.
 - Prefer atmospheric backgrounds, strong type hierarchy, and a clear visual direction.
 - Use abstract shapes, gradients, grids, noise, and geometry rather than illustrations.
 
@@ -170,8 +168,10 @@ Use these maxima unless the user explicitly asks for denser slides and readabili
 
 ## Related Skills
 
-- `frontend-patterns` for component and interaction patterns around the deck
-- `design-system` for style generation and visual consistency
+- `frontend-patterns` — component and interaction patterns around the deck
+- `design-system` — style generation and visual consistency
+- `investor-materials` — narrative structure and metrics consistency for pitch decks
+- `academic-writing` — talk framing and claim-evidence discipline for research presentations
 
 ## Deliverable Checklist
 

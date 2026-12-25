@@ -37,7 +37,8 @@ Use the `project-management` skill's machinery (`../project-management/issues.md
 2. One issue per ticket (template below), in dependency order so blockers exist before their dependents, each linked as a **sub-issue** of the epic (capture `number` and `id`)
 3. Blocking edges as **native blocked-by dependencies**, not prose
 4. Milestones created and assigned if phases were approved
-5. Report all issue URLs; do not close or modify any pre-existing parent issue
+5. Update the parent epic's Breakdown section with plain-text child titles (`issues.md` step 5) — use the Ticket template below for child bodies, not the Task template
+6. Report all issue URLs; do not close or modify any pre-existing parent issue
 
 ### Ticket template
 
@@ -62,7 +63,7 @@ Ticket bodies use this template — it overrides the Task template that `issues.
 [Path or link to the spec this slices. Slicing from conversation with no spec: reference the epic instead, or write a minimal spec first via `specify.md`.]
 ```
 
-No file paths or code snippets in tickets — they go stale. Same single exception as the spec: a trimmed snippet that *is* the decision.
+No line numbers or code snippets in tickets — they go stale. High-level module or directory scope hints (e.g. `api/billing/`, `web/settings/`) are allowed so parallel executors can detect collisions. Same single exception as the spec: a trimmed snippet that *is* the decision.
 
 ## Exit
 

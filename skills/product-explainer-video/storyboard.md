@@ -4,12 +4,12 @@ Turn the timed script into a shot grid. One idea per scene — a scene holding t
 
 ## Lock the Style System First
 
-Before detailing scene 2, fix the grammar the whole film reuses (seed from the brief's brand values, else these defaults):
+Before detailing scene 2, fix the grammar the whole film reuses. Seed `TYPE` and `COLOR` from the brief's brand system (avoid defaulting to generic Inter on dark `#0B0F14` + `#0A84FF` unless the product's own brand already uses it):
 
 ```
-TYPE      : Display = Inter 700 / 56px · Caption = Inter 500 / 28px
-COLOR     : bg #0B0F14 · primary #0A84FF · success #30D158 · warn #FF9F0A · text #F5F7FA
-            (color = meaning; never reassigned mid-video)
+TYPE      : Display = <brand display font> 700 / 56px · Caption = <readable sans> 500 / 28px (with system fallback)
+COLOR     : bg <surface> · primary <brand accent> · success <ok> · warn <alert> · text <high-contrast fg>
+            (color = meaning; never reassigned mid-video; verify >= 4.5:1 text contrast)
 EASING    : enter cubic-bezier(.22,1,.36,1) · exit cubic-bezier(.4,0,1,1)
 TIMING    : enter 0.4s · hold ≥1.0s · transition 0.25–0.4s
 TRANSITION: default hard cut on the stressed word; match-cut between related scenes
@@ -21,7 +21,7 @@ SAFE AREA : text inside the 90% center (survives platform crops)
 Write `media/<slug>/storyboard.md`, one block per scene:
 
 ```
-SCENE 01  | t=00:00.0–00:04.8 (4.8s) | beat: Hook
+SCENE 01  | t=00:00.0–00:03.9 (3.9s) | beat: Hook
 VO        : "Shipping software still means a dozen manual steps."
 VISUAL    : Cluttered checklist UI, items stacking up
 KEY MOTION: items fall in (stagger 0.1s)

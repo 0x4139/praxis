@@ -10,7 +10,7 @@ Issue **number** is what the UI shows (`#42`); issue **ID** is the global numeri
 
 A parent can hold up to 100 sub-issues, nested 8 levels deep, spanning repos under the same owner.
 
-Create and link (the ID must be sent as an integer — `-f` sends strings and returns 422, so pipe JSON via `--input`). Capture both `number` and `id` at creation: dependency endpoints will need the number too.
+Create and link (the ID must be sent as an integer — `-f` sends strings and returns 422; use `-F` for scalar integer fields, matching `issues.md`). Capture both `number` and `id` at creation: dependency endpoints will need the number too.
 
 ```bash
 SUB=$(gh api repos/{owner}/{repo}/issues -X POST \
@@ -18,31 +18,29 @@ SUB=$(gh api repos/{owner}/{repo}/issues -X POST \
 SUB_ID=$(jq '.id' <<<"$SUB")
 SUB_NUMBER=$(jq '.number' <<<"$SUB")
 
-echo "{\"sub_issue_id\": $SUB_ID}" | \
-  gh api repos/{owner}/{repo}/issues/{parent_number}/sub_issues -X POST --input -
+gh api repos/{owner}/{repo}/issues/{parent_number}/sub_issues -X POST -F sub_issue_id="$SUB_ID"
 ```
 
 | Operation | Command |
 |-----------|---------|
 | List sub-issues | `gh api repos/{owner}/{repo}/issues/{n}/sub_issues` |
 | Get parent | `gh api repos/{owner}/{repo}/issues/{n}/parent` |
-| Move to new parent | add `"replace_parent": true` to the link JSON |
-| Remove sub-issue | `echo '{"sub_issue_id": ID}' \| gh api .../issues/{parent_n}/sub_issue -X DELETE --input -` |
-| Reorder | `echo '{"sub_issue_id": ID, "after_id": OTHER_ID}' \| gh api .../issues/{parent_n}/sub_issues/priority -X PATCH --input -` |
+| Move to new parent | `gh api repos/{owner}/{repo}/issues/{parent_n}/sub_issues -X POST -F sub_issue_id="$SUB_ID" -F replace_parent=true` |
+| Remove sub-issue | `gh api repos/{owner}/{repo}/issues/{parent_n}/sub_issue -X DELETE -F sub_issue_id="$SUB_ID"` |
+| Reorder | `gh api repos/{owner}/{repo}/issues/{parent_n}/sub_issues/priority -X PATCH -F sub_issue_id="$SUB_ID" -F after_id="$OTHER_ID"` |
 
 Progress summary (GraphQL): `subIssuesSummary { total completed percentCompleted }` on the parent issue.
 
 ## Dependencies (Blocked By / Blocking)
 
-Formal relationships, visible in the UI — use these for execution order, not prose or milestone grouping. The URL path takes the blocked issue's **number**; the payload takes the blocking issue's **ID**.
+Formal relationships, visible in the UI — use these for execution order, not prose or milestone grouping. The URL path takes the blocked issue's **number**; the payload takes the blocking issue's **ID** (use `-F` so it is encoded as an integer).
 
 ```bash
 # What blocks issue {n}?
 gh api repos/{owner}/{repo}/issues/{n}/dependencies/blocked_by
 
 # Mark {n} as blocked by another issue
-echo '{"issue_id": BLOCKING_ISSUE_ID}' | \
-  gh api repos/{owner}/{repo}/issues/{n}/dependencies/blocked_by -X POST --input -
+gh api repos/{owner}/{repo}/issues/{n}/dependencies/blocked_by -X POST -F issue_id="$BLOCKING_ISSUE_ID"
 
 # Remove the dependency
 gh api repos/{owner}/{repo}/issues/{n}/dependencies/blocked_by/{blocking_issue_id} -X DELETE

@@ -1,42 +1,43 @@
 ---
 name: postgres-patterns
-description: PostgreSQL database patterns for query optimization, schema design, indexing, and security. Based on Supabase best practices.
+description: PostgreSQL patterns for query optimization, indexing, schema design, Row Level Security, and anti-pattern detection. Covers standard PostgreSQL (with Supabase-specific notes called out).
 user-invocable: false
 ---
 
 # PostgreSQL Patterns
 
-Quick reference for PostgreSQL best practices. For detailed guidance, use the `database` agent.
+Quick reference for PostgreSQL best practices. For deep reviews, use the `database` agent.
 
 ## When to Activate
 
-- Writing SQL queries or migrations
-- Designing database schemas
-- Troubleshooting slow queries
-- Implementing Row Level Security
-- Setting up connection pooling
+- Writing SQL queries or designing schemas
+- Troubleshooting slow queries or missing indexes
+- Implementing Row Level Security (RLS)
+- Reviewing PostgreSQL configuration and connection pooling
 
 ## Quick Reference
 
 ### Index Cheat Sheet
 
+Use `CONCURRENTLY` on existing production tables (outside a transaction block; see `database-migrations`).
+
 | Query Pattern | Index Type | Example |
 |--------------|------------|---------|
-| `WHERE col = value` | B-tree (default) | `CREATE INDEX idx ON t (col)` |
-| `WHERE col > value` | B-tree | `CREATE INDEX idx ON t (col)` |
-| `WHERE a = x AND b > y` | Composite | `CREATE INDEX idx ON t (a, b)` |
-| `WHERE jsonb @> '{}'` | GIN | `CREATE INDEX idx ON t USING gin (col)` |
-| `WHERE tsv @@ query` | GIN | `CREATE INDEX idx ON t USING gin (col)` |
-| Time-series ranges | BRIN | `CREATE INDEX idx ON t USING brin (col)` |
+| `WHERE col = value` | B-tree (default) | `CREATE INDEX CONCURRENTLY idx ON t (col)` |
+| `WHERE col > value` | B-tree | `CREATE INDEX CONCURRENTLY idx ON t (col)` |
+| `WHERE a = x AND b > y` | Composite | `CREATE INDEX CONCURRENTLY idx ON t (a, b)` |
+| `WHERE jsonb @> '{}'` | GIN | `CREATE INDEX CONCURRENTLY idx ON t USING gin (col)` |
+| `WHERE tsv @@ query` | GIN | `CREATE INDEX CONCURRENTLY idx ON t USING gin (col)` |
+| Time-series ranges | BRIN | `CREATE INDEX CONCURRENTLY idx ON t USING brin (col)` |
 
 ### Data Type Quick Reference
 
 | Use Case | Correct Type | Avoid |
 |----------|-------------|-------|
-| IDs | `bigint` | `int`, random UUID |
-| Strings | `text` | `varchar(255)` |
-| Timestamps | `timestamptz` | `timestamp` |
-| Money | `numeric(10,2)` | `float` |
+| IDs | `bigint` (`GENERATED ALWAYS AS IDENTITY`) | `int`, random UUIDv4 PK |
+| Strings | `text` | `varchar(255)` without domain limit |
+| Timestamps | `timestamptz` | `timestamp` without time zone |
+| Money | `numeric(12,2)` (or larger/minor-unit `bigint`) | `float` / `double precision` |
 | Flags | `boolean` | `varchar`, `int` |
 
 ### Common Patterns
@@ -44,40 +45,47 @@ Quick reference for PostgreSQL best practices. For detailed guidance, use the `d
 **Composite Index Order:**
 ```sql
 -- Equality columns first, then range columns
-CREATE INDEX idx ON orders (status, created_at);
--- Works for: WHERE status = 'pending' AND created_at > '2024-01-01'
+CREATE INDEX CONCURRENTLY idx_orders_status_created ON orders (status, created_at);
 ```
 
 **Covering Index:**
 ```sql
-CREATE INDEX idx ON users (email) INCLUDE (name, created_at);
--- Avoids table lookup for SELECT email, name, created_at
+CREATE INDEX CONCURRENTLY idx_users_email_cov ON users (email) INCLUDE (name, created_at);
 ```
 
 **Partial Index:**
 ```sql
-CREATE INDEX idx ON users (email) WHERE deleted_at IS NULL;
--- Smaller index, only includes active users
+CREATE INDEX CONCURRENTLY idx_users_active_email ON users (email) WHERE deleted_at IS NULL;
 ```
 
-**RLS Policy (Optimized):**
+**RLS Policy (Standard PostgreSQL):**
 ```sql
-CREATE POLICY policy ON orders
-  USING ((SELECT auth.uid()) = user_id);  -- Wrap in SELECT!
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+
+-- Set per transaction via: SELECT set_config('app.current_user_id', $1, true);
+-- Wrap the session lookup in (SELECT ...) so Postgres evaluates it once per statement.
+CREATE POLICY orders_tenant_isolation ON orders
+  USING (user_id = (SELECT current_setting('app.current_user_id', true)::bigint))
+  WITH CHECK (user_id = (SELECT current_setting('app.current_user_id', true)::bigint));
 ```
+
+*(Supabase only: substitute `auth.uid()` for `current_setting(...)` — `auth.uid()` does not exist in vanilla PostgreSQL.)*
 
 **UPSERT:**
 ```sql
 INSERT INTO settings (user_id, key, value)
-VALUES (123, 'theme', 'dark')
+VALUES ($1, $2, $3)
 ON CONFLICT (user_id, key)
 DO UPDATE SET value = EXCLUDED.value;
 ```
 
 **Cursor Pagination:**
 ```sql
-SELECT * FROM products WHERE id > $last_id ORDER BY id LIMIT 20;
--- O(1) vs OFFSET which is O(n)
+SELECT id, name, created_at
+FROM products
+WHERE (created_at, id) < ($1, $2)
+ORDER BY created_at DESC, id DESC
+LIMIT $3;
 ```
 
 **Queue Processing:**
@@ -87,61 +95,73 @@ WHERE id = (
   SELECT id FROM jobs WHERE status = 'pending'
   ORDER BY created_at LIMIT 1
   FOR UPDATE SKIP LOCKED
-) RETURNING *;
+) RETURNING id, status, payload;
 ```
 
 ### Anti-Pattern Detection
 
 ```sql
--- Find unindexed foreign keys
-SELECT conrelid::regclass, a.attname
+-- Find foreign keys lacking a valid, non-partial index whose LEADING columns cover the FK
+SELECT c.conrelid::regclass AS table_name,
+       c.conname AS constraint_name,
+       array_agg(a.attname ORDER BY u.ord) AS fk_columns
 FROM pg_constraint c
-JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+JOIN LATERAL unnest(c.conkey) WITH ORDINALITY AS u(attnum, ord) ON true
+JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = u.attnum
 WHERE c.contype = 'f'
   AND NOT EXISTS (
     SELECT 1 FROM pg_index i
-    WHERE i.indrelid = c.conrelid AND a.attnum = ANY(i.indkey)
-  );
+    WHERE i.indrelid = c.conrelid
+      AND i.indisvalid
+      AND i.indpred IS NULL
+      AND (i.indkey::int2[])[0:array_length(c.conkey, 1) - 1] = c.conkey
+  )
+GROUP BY c.conrelid, c.conname;
 
--- Find slow queries
+-- Find slow queries (requires shared_preload_libraries = 'pg_stat_statements' + restart)
 SELECT query, mean_exec_time, calls
 FROM pg_stat_statements
 WHERE mean_exec_time > 100
-ORDER BY mean_exec_time DESC;
+ORDER BY mean_exec_time DESC
+LIMIT 20;
 
--- Check table bloat
-SELECT relname, n_dead_tup, last_vacuum
+-- Check table bloat by both count and dead-tuple ratio
+SELECT relname,
+       n_live_tup,
+       n_dead_tup,
+       round(100.0 * n_dead_tup / NULLIF(n_live_tup + n_dead_tup, 0), 2) AS dead_pct,
+       last_autovacuum
 FROM pg_stat_user_tables
 WHERE n_dead_tup > 1000
-ORDER BY n_dead_tup DESC;
+  AND n_dead_tup::float / NULLIF(n_live_tup + n_dead_tup, 0) > 0.05
+ORDER BY dead_pct DESC;
 ```
 
 ### Configuration Template
 
 ```sql
--- Connection limits (adjust for RAM)
+-- Requires FULL server restart (pg_reload_conf() will NOT apply these):
 ALTER SYSTEM SET max_connections = 100;
-ALTER SYSTEM SET work_mem = '8MB';
+ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements';
 
--- Timeouts
+-- Reloadable with SELECT pg_reload_conf():
+ALTER SYSTEM SET work_mem = '8MB';
 ALTER SYSTEM SET idle_in_transaction_session_timeout = '30s';
 ALTER SYSTEM SET statement_timeout = '30s';
 
--- Monitoring
+SELECT pg_reload_conf();
+
+-- After restart with shared_preload_libraries set:
 CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
 
--- Security defaults
-REVOKE ALL ON SCHEMA public FROM public;
-
-SELECT pg_reload_conf();
+-- Security defaults (Postgres 15+ already revokes CREATE on public from PUBLIC).
+-- Always grant USAGE explicitly to the application role or queries fail.
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO app_role;
 ```
 
 ## Related
 
-- Agent: `database` — Full database review workflow
+- Agent: `database` — Database review workflow
 - Skill: `go-backend` / `bun-backend` — Backend patterns
-- Skill: `database-migrations` — Schema changes and rollbacks
-
----
-
-*Based on Supabase Agent Skills (credit: Supabase team) (MIT License)*
+- Skill: `database-migrations` — Zero-downtime schema changes and rollbacks

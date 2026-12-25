@@ -11,7 +11,7 @@ One call, section-marked, everything capped. The exact probes come from the targ
 ```sh
 echo '--- identity'; file -b T
 echo '--- imports'; nm -u T 2>/dev/null | rg -v '^__Z|^_objc_' | head -40
-echo '--- exports'; nm -gU T 2>/dev/null | head -30
+echo '--- exports'; (nm -gU T 2>/dev/null || nm -D --defined-only T 2>/dev/null) | head -30
 echo '--- linked'; otool -L T 2>/dev/null || readelf -dW T | rg NEEDED
 echo '--- strings/net'; strings -a T | rg -i 'https?://|\.com|token|secret' | head -30
 echo '--- metadata'; go version -m T 2>/dev/null | head -20

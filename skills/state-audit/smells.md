@@ -65,8 +65,8 @@ When the user arrives with a bug rather than an audit request, work backwards. E
 "it says shipped but there's no address" S: enum with no transition rules, invariant unenforced
 "sometimes the job runs twice"         queue machine with no lease, or retry state held in memory
 "logged in but nothing loads"          auth machine with an unnamed partial state
-"fixed it by adding another flag"       F and W compounding — the machine is fighting itself
 "works locally, breaks in prod"         R: a remote gap that latency makes visible
+"fixed it by adding another flag"       F and W compounding — the machine is fighting itself
 ```
 
-The last one in the list is the strongest signal in this file. A bug whose last fix was a new boolean is a machine that has already told you it needs naming.
+That last symptom ("fixed it by adding another flag") is the strongest signal in this file. A bug whose last fix was a new boolean is a machine that has already told you it needs naming.

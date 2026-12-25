@@ -1,7 +1,6 @@
 ---
 name: market-research
-description: Conduct market research, competitive analysis, investor due diligence, and industry intelligence with source attribution and decision-oriented summaries. Use when the user wants market sizing, competitor comparisons, fund research, technology scans, or research that informs business decisions.
-
+description: Market research, competitive analysis, TAM/SAM/SOM sizing, and investor due diligence with verified source attribution. Use for market sizing, competitor comparisons, fund research, or vendor/tech scans.
 ---
 
 # Market Research
@@ -18,11 +17,12 @@ Produce research that supports decisions, not research theater.
 
 ## Research Standards
 
-1. Every important claim needs a source.
-2. Prefer recent data and call out stale data.
-3. Include contrarian evidence and downside cases.
-4. Translate findings into a decision, not just a summary.
-5. Separate fact, inference, and recommendation clearly.
+1. **Retrieve before citing.** Use live web search/fetch (when available) for current pricing, funding, TAM/SAM/SOM, and investor activity — never answer current market numbers from memory alone.
+2. **Every important claim needs a fetched or user-supplied source.** Never invent report names, URLs, statistics, or dates. If no source is found, mark `[NO PUBLIC SOURCE FOUND]` instead of guessing.
+3. **Estimates require formulas.** Never slap `(est.)` on a bare number; show inputs, formula, and source for every input.
+4. Prefer recent data and call out stale data (older than 18–24 months for fast-moving categories).
+5. Include contrarian evidence and downside cases.
+6. Translate findings into a decision, separating fact, inference, and recommendation clearly.
 
 ## Common Research Modes
 
@@ -68,7 +68,7 @@ Default structure:
 ## Quality Gate
 
 Before delivering:
-- all numbers are sourced or labeled as estimates
+- all numbers trace to a fetched/user-supplied source or an explicit formula with `[ESTIMATE]` inputs (gaps marked `[NO PUBLIC SOURCE FOUND]`)
 - old data is flagged
 - the recommendation follows from the evidence
 - risks and counterarguments are included
@@ -76,6 +76,8 @@ Before delivering:
 
 ## Related Skills
 
+- `product-positioning` — Differentiation diagnosis grounded in competitive research
 - `go-to-market` — GTM strategy from problem statement to launch plan
-- `investor-materials` — Pitch decks, memos, financial models
+- `investor-memo` — Full investment memo structure and template
+- `investor-materials` — Pitch decks, one-pagers, and financial models
 - `investor-outreach` — Investor communication and follow-ups

@@ -12,7 +12,7 @@ Every claim carries exactly one.
 
 **`Unknown`** — you could not establish it. Requires what you would need in order to resolve it: a tool you lack, a decompiler that failed, a path you could not reach, a runtime you could not observe. An `Unknown` with a stated blocker is useful to the next person; a silently missing answer is not.
 
-Nothing is unlabelled. A sentence in a findings doc with no label is a defect, and `close.md` rejects the document for it.
+Every factual claim in `## Answers` and `## Map` carries one label. Metadata headers, coverage notes, and scope disclaimers do not need labels; unlabelled assertions about the artifact's behavior are defects that `close.md` rejects.
 
 ## Locators
 
@@ -34,7 +34,7 @@ A locator is specific enough that someone else lands exactly where you did.
 
 ## Absence
 
-The rule both source projects converged on, and the one that matters most:
+The rule that matters most:
 
 **Never turn absence from incomplete evidence into behavioral absence or equivalence.**
 

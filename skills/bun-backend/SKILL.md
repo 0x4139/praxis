@@ -1,12 +1,12 @@
 ---
 name: bun-backend
-description: Bun and TypeScript backend patterns for API routes, validation with Zod, caching, middleware, and database access. Use as reference when building Bun/TS APIs.
+description: Bun and TypeScript backend patterns for API routes, Zod validation, typed middleware, error envelopes, Redis caching, pg pooling, and graceful shutdown.
 user-invocable: false
 ---
 
 # Bun Backend Patterns
 
-Backend architecture patterns for Bun/TypeScript services.
+Backend architecture patterns for Bun/TypeScript services, aligned with `api-design` (`/api/v1/...`, `{ error: { code, message, details? } }`, `400` malformed JSON, `422` validation errors, cursor pagination, `?sort=-created_at`).
 
 ## When to Activate
 
@@ -21,30 +21,35 @@ Backend architecture patterns for Bun/TypeScript services.
 ### Bun.serve Handler
 
 ```typescript
-Bun.serve({
-  port: 3000,
+const server = Bun.serve({
+  port: env.PORT,
   async fetch(req) {
     const url = new URL(req.url)
-    if (url.pathname === "/api/markets" && req.method === "GET") {
+    if (url.pathname === "/api/v1/markets" && req.method === "GET") {
       return handleListMarkets(req)
     }
-    return new Response("Not Found", { status: 404 })
+    return errorResponse("not_found", "Route not found", 404)
   },
 })
 ```
 
-### Response Helpers
+### Response Helpers (aligned with `api-design`)
 
 ```typescript
-function jsonResponse<T>(data: T, status = 200): Response {
+interface ErrorDetail {
+  field: string
+  issue: string
+}
+
+function jsonResponse<T>(data: T, status = 200, headers?: HeadersInit): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
   })
 }
 
-function errorResponse(message: string, status: number): Response {
-  return jsonResponse({ error: message }, status)
+function errorResponse(code: string, message: string, status: number, details?: ErrorDetail[]): Response {
+  return jsonResponse({ error: { code, message, ...(details ? { details } : {}) } }, status)
 }
 ```
 
@@ -56,20 +61,36 @@ import { z } from "zod"
 const CreateMarketSchema = z.object({
   name: z.string().min(1).max(200),
   description: z.string().min(1).max(2000),
-  endDate: z.string().datetime(),
-  categories: z.array(z.string()).min(1),
+  // Zod v4: z.iso.datetime(); Zod v3: z.string().datetime()
+  endDate: z.iso.datetime(),
+  categories: z.array(z.string().min(1)).min(1),
 })
 
 type CreateMarket = z.infer<typeof CreateMarketSchema>
 
-async function handleCreateMarket(req: Request): Promise<Response> {
-  const body = await req.json()
+async function handleCreateMarket(req: Request, ctx: RequestContext): Promise<Response> {
+  let body: unknown
+  try {
+    body = await req.json()
+  } catch {
+    return errorResponse("bad_request", "Request body must be valid JSON", 400)
+  }
+
   const result = CreateMarketSchema.safeParse(body)
   if (!result.success) {
-    return jsonResponse({ error: "Validation failed", details: result.error.flatten() }, 400)
+    const details = result.error.issues.map((i) => ({
+      field: i.path.join("."),
+      issue: i.message,
+    }))
+    return errorResponse("validation_error", "Request validation failed", 422, details)
   }
-  const market = await marketService.create(result.data)
-  return jsonResponse(market, 201)
+
+  try {
+    const market = await marketService.create(result.data, ctx.user.id)
+    return jsonResponse({ data: market }, 201, { Location: `/api/v1/markets/${market.id}` })
+  } catch (err) {
+    return handleError(err)
+  }
 }
 ```
 
@@ -77,33 +98,47 @@ async function handleCreateMarket(req: Request): Promise<Response> {
 
 ```typescript
 const PaginationSchema = z.object({
+  cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  offset: z.coerce.number().int().min(0).default(0),
 })
 
-const SortSchema = z.object({
-  sort: z.enum(["created_at", "volume", "name"]).default("created_at"),
-  order: z.enum(["asc", "desc"]).default("desc"),
-})
-
-const ListMarketsSchema = PaginationSchema.merge(SortSchema).extend({
+const ListMarketsSchema = PaginationSchema.extend({
+  // Prefix "-" for descending (e.g. "-created_at,name"); allowlist before SQL
+  sort: z.enum(["created_at", "-created_at", "name", "-name"]).default("-created_at"),
   status: z.enum(["active", "resolved", "closed"]).optional(),
 })
 ```
 
-## Middleware Pattern
+## Middleware Pattern (Typed Context, No `as any`)
 
 ```typescript
-type Handler = (req: Request) => Promise<Response>
+interface AuthUser {
+  id: string
+  role: string
+}
+
+interface RequestContext {
+  user?: AuthUser
+}
+
+type Handler = (req: Request, ctx: RequestContext) => Promise<Response>
 type Middleware = (next: Handler) => Handler
 
 function withAuth(next: Handler): Handler {
-  return async (req) => {
-    const token = req.headers.get("authorization")?.replace("Bearer ", "")
-    if (!token) return errorResponse("Unauthorized", 401)
-    const user = await verifyToken(token)
-    ;(req as any).user = user
-    return next(req)
+  return async (req, ctx) => {
+    const header = req.headers.get("authorization")
+    const match = header?.match(/^Bearer\s+(.+)$/i)
+    if (!match) {
+      return errorResponse("unauthorized", "Missing or invalid Authorization header", 401)
+    }
+
+    try {
+      const user = await verifyToken(match[1])
+      if (!user) return errorResponse("unauthorized", "Invalid token", 401)
+      return next(req, { ...ctx, user })
+    } catch {
+      return errorResponse("unauthorized", "Invalid or expired token", 401)
+    }
   }
 }
 
@@ -116,9 +151,9 @@ function chain(...middlewares: Middleware[]): Middleware {
 
 ```typescript
 interface MarketService {
-  list(filters: ListMarketsInput): Promise<{ markets: Market[]; total: number }>
+  list(filters: ListMarketsInput): Promise<{ data: Market[]; nextCursor: string | null }>
   get(id: string): Promise<Market>
-  create(input: CreateMarket): Promise<Market>
+  create(input: CreateMarket, ownerId: string): Promise<Market>
 }
 
 class MarketServiceImpl implements MarketService {
@@ -129,7 +164,7 @@ class MarketServiceImpl implements MarketService {
     if (cached) return cached
 
     const market = await this.repo.findById(id)
-    if (!market) throw new AppError("Market not found", 404)
+    if (!market) throw new AppError("Market not found", 404, "not_found")
 
     await this.cache.set(`market:${id}`, market, 300)
     return market
@@ -141,24 +176,27 @@ class MarketServiceImpl implements MarketService {
 
 ```typescript
 class AppError extends Error {
-  constructor(message: string, public statusCode: number, public code?: string) {
+  constructor(message: string, public statusCode: number, public code = "app_error") {
     super(message)
   }
 }
 
 function handleError(err: unknown): Response {
   if (err instanceof AppError) {
-    return errorResponse(err.message, err.statusCode)
+    return errorResponse(err.code, err.message, err.statusCode)
   }
   if (err instanceof z.ZodError) {
-    return jsonResponse({ error: "Validation failed", details: err.flatten() }, 400)
+    const details = err.issues.map((i) => ({ field: i.path.join("."), issue: i.message }))
+    return errorResponse("validation_error", "Request validation failed", 422, details)
   }
   console.error("Unexpected error:", err)
-  return errorResponse("Internal server error", 500)
+  return errorResponse("internal_error", "Internal server error", 500)
 }
 ```
 
 ## Caching
+
+Use the API matching your Redis client (`Bun.redis` built-in uses `set(key, value, "EX", ttlSeconds)`; `node-redis` v4+ uses `set(key, value, { EX: ttlSeconds })`).
 
 ```typescript
 interface CacheService {
@@ -168,15 +206,21 @@ interface CacheService {
 }
 
 class RedisCacheService implements CacheService {
-  constructor(private redis: RedisClient) {}
+  constructor(private redis: { get(k: string): Promise<string | null>; set(k: string, v: string, mode: "EX", ttl: number): Promise<unknown>; del(k: string): Promise<unknown> }) {}
 
   async get<T>(key: string): Promise<T | null> {
     const data = await this.redis.get(key)
-    return data ? JSON.parse(data) : null
+    if (!data) return null
+    try {
+      return JSON.parse(data) as T
+    } catch {
+      await this.redis.del(key)
+      return null
+    }
   }
 
   async set(key: string, value: unknown, ttlSeconds: number): Promise<void> {
-    await this.redis.setex(key, ttlSeconds, JSON.stringify(value))
+    await this.redis.set(key, JSON.stringify(value), "EX", ttlSeconds)
   }
 
   async del(key: string): Promise<void> {
@@ -190,13 +234,16 @@ class RedisCacheService implements CacheService {
 ```typescript
 import { Pool } from "pg"
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL })
+const pool = new Pool({ connectionString: env.DATABASE_URL })
+pool.on("error", (err) => {
+  console.error("Unexpected idle PostgreSQL client error:", err)
+})
 
 class PgMarketRepo implements MarketRepository {
   async findById(id: string): Promise<Market | null> {
     const { rows } = await pool.query(
       "SELECT id, name, status, created_at FROM markets WHERE id = $1",
-      [id]
+      [id],
     )
     return rows[0] ?? null
   }
@@ -205,25 +252,22 @@ class PgMarketRepo implements MarketRepository {
 
 ## Graceful Shutdown
 
+Await `server.stop()` (drains in-flight requests) and `pool.end()` before exiting:
+
 ```typescript
-const server = Bun.serve({
-  port: Number(process.env.PORT) || 3000,
-  async fetch(req) {
-    // ... route handling
-  },
-})
+let shuttingDown = false
 
-process.on("SIGTERM", () => {
-  console.log("Shutting down...")
-  server.stop()
-  // Close database connections, flush queues, etc.
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return
+  shuttingDown = true
+  console.log(`Received ${signal}, shutting down...`)
+  await server.stop()
+  await pool.end()
   process.exit(0)
-})
+}
 
-process.on("SIGINT", () => {
-  server.stop()
-  process.exit(0)
-})
+process.on("SIGTERM", () => void shutdown("SIGTERM"))
+process.on("SIGINT", () => void shutdown("SIGINT"))
 ```
 
 ## Configuration
@@ -246,5 +290,5 @@ export const env = EnvSchema.parse(process.env)
 
 - `bun-runtime` — Bun runtime specifics and APIs
 - `typescript-standards` — Naming and linting conventions
-- `api-design` — API design patterns and contracts
+- `api-design` — Canonical API contract and error envelope
 - `postgres-patterns` — Database query optimization and schema design

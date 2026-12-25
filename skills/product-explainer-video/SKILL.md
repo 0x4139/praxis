@@ -1,6 +1,6 @@
 ---
 name: product-explainer-video
-description: Guided pipeline that turns a product and the problem it solves into a 30–90s explainer video through five stages — position, script, storyboard, produce, variants. Use when the user wants an explainer, product, launch, how-it-works, or onboarding video; a video script or storyboard; a rendered animated scene (HTML or MP4); or social cuts of an existing explainer. Triggers on "explainer video", "product video", "launch video", "video script", "storyboard this", "turn this into a video".
+description: Five-stage pipeline (position, script, storyboard, produce, variants) for 30–90s product explainer, launch, or onboarding videos delivered as standalone HTML or Remotion MP4. Use for explainer films, storyboards, or video cuts.
 ---
 
 # Product Explainer Video

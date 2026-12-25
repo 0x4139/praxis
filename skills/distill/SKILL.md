@@ -1,6 +1,6 @@
 ---
 name: distill
-description: Guided pipeline that turns a messy idea dump into executable, ordered, tracked work through six stages — elicit, specify, slice, triage, execute, track. Use when the user has a raw brain dump, a pile of tangled ideas, or a vague feature wish and wants it refined into a spec and trackable issues; when they ask to stress-test a plan with questions; when a spec or conversation needs breaking into ordered tickets; when existing issues need triage; when they want to work the backlog or an epic; or when they ask for status, a standup, what's next, or what's blocked. Triggers on "distill", "brain dump", "break this down", "stress-test my idea", "turn this into tickets", "triage the backlog", "start on the epic", "standup", "what's next", "what's blocked".
+description: Turn a messy idea dump into specs, vertical-slice tickets, triaged backlogs, and executed epics through elicit, specify, slice, triage, execute, and track. Use for vague ideas, stress-testing plans, backlog triage, epic execution, or standups.
 ---
 
 # Distill
@@ -23,7 +23,7 @@ Elicit through triage refine; execute and track operate. Track is cross-cutting 
 ## Conducting
 
 1. **Locate the user.** What exists already? A raw dump and open questions → elicit. Decisions settled in conversation → specify. A spec file or approved decisions → slice. Issues needing states → triage. A sliced epic to work → execute. A status question → track. Invoked bare, show the pipeline map and confirm the entry point; invoked with content, name the stage you're entering in one line and start it.
-2. **Run one stage at a time.** Read only that stage's file (plus the files it explicitly references). Never run two stages in one breath — each stage ends with the user's confirmation of its artifact.
+2. **Run one stage at a time.** Read only that stage's file (plus the files it explicitly references). Each stage ends with the user confirming its artifact — unless the user explicitly asked to chain stages on a small, well-scoped task.
 3. **Hand off explicitly.** Close every stage by naming the artifact produced and offering the next stage: "Spec written to `spec/…`. Next: slice it into tickets?"
 4. **Respect entry points.** A user arriving with a finished spec doesn't need elicitation; a user asking only for triage gets only triage. Never force earlier stages — but if slicing exposes unsettled decisions, drop back to a short elicitation round rather than guessing.
 

@@ -1,100 +1,124 @@
 ---
 name: blueprint
-description: >-
-  Turn a one-line objective into a step-by-step construction plan for
-  multi-session, multi-agent engineering projects. Each step has a
-  self-contained context brief so a fresh agent can execute it cold.
-  Includes adversarial review gate, dependency graph, parallel step
-  detection, anti-pattern catalog, and plan mutation protocol.
-  TRIGGER when: user requests a plan, blueprint, or roadmap for a
-  complex multi-PR task, or describes work that needs multiple sessions.
-  DO NOT TRIGGER when: task is completable in a single PR or fewer
-  than 3 tool calls, or user says "just do it".
+description: Turn a complex multi-session, multi-PR objective into a construction plan with self-contained cold-start step briefs, dependency waves, adversarial review, and a change log. Use for work spanning multiple PRs or sessions; skip single-PR tasks.
 ---
 
-# Blueprint — Construction Plan Generator
+# Blueprint
 
-Turn a one-line objective into a step-by-step construction plan that any coding agent can execute cold.
+Turn a multi-session objective into a construction plan that any fresh agent can execute cold, one PR-sized step at a time.
 
-## When to Use
+## When to Activate
 
-- Breaking a large feature into multiple PRs with clear dependency order
-- Planning a refactor or migration that spans multiple sessions
-- Coordinating parallel workstreams across sub-agents
-- Any task where context loss between sessions would cause rework
+- Large features requiring multiple PRs with explicit dependency ordering
+- Migrations or refactors spanning multiple sessions or parallel agents
+- Follow-on execution planning after `ideation`, `distill`, `state-audit`, or `reverse-engineer`
 
-**Do not use** for tasks completable in a single PR, fewer than 3 tool calls, or when the user says "just do it."
+Skip for single-PR tasks, work solvable in a few tool calls, or direct "just do it" requests. Use `project-management`'s `implementation-plan.md` instead for single-session phased plans.
 
-## How It Works
+## Phase 1: Research
 
-Blueprint runs a 5-phase pipeline:
+1. **Detect repo mode.** Check git and GitHub CLI availability and resolve the default branch dynamically:
+   ```bash
+   git rev-parse --is-inside-work-tree
+   git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@'
+   gh auth status 2>/dev/null
+   ```
+   - With git + `gh`: plan branch/PR/CI steps targeting the detected default branch.
+   - Without git or `gh`: switch to **direct mode** (edit-in-place, local verification commands, no PR steps) and note it at the top of the plan.
+2. **Gather context.** Inspect top-level directory layout, build/test scripts, existing `spec/` and `plan/` files, and any architectural constraints relevant to the objective. Look up facts from the repo rather than guessing file paths.
 
-1. **Research** — Pre-flight checks (git, gh auth, remote, default branch), then reads project structure, existing plans, and memory files to gather context.
-2. **Design** — Breaks the objective into one-PR-sized steps (3–12 typical). Assigns dependency edges, parallel/serial ordering, model tier (strongest vs default), and rollback strategy per step.
-3. **Draft** — Writes a self-contained Markdown plan file to `plans/`. Every step includes a context brief, task list, verification commands, and exit criteria — so a fresh agent can execute any step without reading prior steps.
-4. **Review** — Delegates adversarial review to a strongest-model sub-agent (e.g., Opus) against a checklist and anti-pattern catalog. Fixes all critical findings before finalizing.
-5. **Register** — Saves the plan, updates memory index, and presents the step count and parallelism summary to the user.
+## Phase 2: Design
 
-Blueprint detects git/gh availability automatically. With git + GitHub CLI, it generates full branch/PR/CI workflow plans. Without them, it switches to direct mode (edit-in-place, no branches).
+1. **Decompose into 3–12 one-PR steps.** Each step leaves the repo green (build and tests pass) and stays small enough for one fresh agent context window.
+   - For wide mechanical refactors that cannot stay green in one shot, sequence them as **expand → migrate batches → contract**.
+2. **Map dependencies and parallel waves.** Assign each step `Depends on` (explicit step IDs or `None`). Group steps whose prerequisites are satisfied and whose **write targets do not overlap** into parallel waves (`Wave 1`, `Wave 2`, ...).
+3. **Assign model tier and rollback.**
+   - `strong` for interface design, schema changes, migrations, security boundaries, or ambiguous refactors.
+   - `default` for bounded implementation and test steps following established patterns.
+   - Record a concrete rollback per step (revert commit/PR, feature flag off, or down migration).
+4. **Define global invariants.** List 2–5 checks that must hold after every step (for example: existing tests pass, typecheck clean, no deprecated API re-introduced).
 
-## Examples
+## Phase 3: Draft
 
-### Basic usage
+Write the plan to `plan/blueprint-<slug>.md` (matching `project-management`'s `plan/` directory). Begin with a short header:
 
-```
-/blueprint myapp "migrate database to PostgreSQL"
-```
+```markdown
+# Blueprint: <Objective>
 
-Produces `plans/myapp-migrate-database-to-postgresql.md` with steps like:
-- Step 1: Add PostgreSQL driver and connection config
-- Step 2: Create migration scripts for each table
-- Step 3: Update repository layer to use new driver
-- Step 4: Add integration tests against PostgreSQL
-- Step 5: Remove old database code and config
+- **Mode**: branch/PR (base: `<default-branch>`) | direct
+- **Source**: <spec path, issue URL, or objective statement>
+- **Steps**: <N> across <M> waves
+- **Global invariants**: <bullet list of checks that must hold after every step>
 
-### Multi-agent project
+## Dependency Map
 
-```
-/blueprint chatbot "extract LLM providers into a plugin system"
-```
-
-Produces a plan with parallel steps where possible (e.g., "implement Anthropic plugin" and "implement OpenAI plugin" run in parallel after the plugin interface step is done), model tier assignments (strongest for the interface design step, default for implementation), and invariants verified after every step (e.g., "all existing tests pass", "no provider imports in core").
-
-## Key Features
-
-- **Cold-start execution** — Every step includes a self-contained context brief. No prior context needed.
-- **Adversarial review gate** — Every plan is reviewed by a strongest-model sub-agent against a checklist covering completeness, dependency correctness, and anti-pattern detection.
-- **Branch/PR/CI workflow** — Built into every step. Degrades gracefully to direct mode when git/gh is absent.
-- **Parallel step detection** — Dependency graph identifies steps with no shared files or output dependencies.
-- **Plan mutation protocol** — Steps can be split, inserted, skipped, reordered, or abandoned with formal protocols and audit trail.
-- **Zero runtime risk** — Pure Markdown skill. The entire repository contains only `.md` files — no hooks, no shell scripts, no executable code, no `package.json`, no build step. Nothing runs on install or invocation beyond Claude Code's native Markdown skill loader.
-
-## Installation
-
-This skill ships with Everything Claude Code. No separate installation is needed when ECC is installed.
-
-### Full ECC install
-
-If you are working from the ECC repository checkout, verify the skill is present with:
-
-```bash
-test -f skills/blueprint/SKILL.md
+| Step | Title | Depends on | Wave | Tier | Write targets |
+|------|-------|------------|------|------|---------------|
+| S1 | ... | None | 1 | strong | `path/a/` |
+| S2 | ... | S1 | 2 | default | `path/b/` |
 ```
 
-To update later, review the ECC diff before updating:
+Follow with one self-contained **Step Context Brief** per step so a fresh agent needs zero chat history:
 
-```bash
-cd /path/to/everything-claude-code
-git fetch origin main
-git log --oneline HEAD..origin/main       # review new commits before updating
-git checkout <reviewed-full-sha>          # pin to a specific reviewed commit
+```markdown
+### S<N>: <Step Title>
+
+- **Depends on**: None | S<x>, S<y>
+- **Parallel wave**: Wave <k> (disjoint write targets from: <peer IDs or "none">)
+- **Model tier**: strong | default
+- **Goal**: <one sentence describing the end-to-end outcome>
+- **Context to read**: <exact existing files/specs to open first>
+- **Write targets**: <paths/modules to create or edit; mark new files `(new)`>
+- **Invariants**: <step-specific constraints plus global invariants>
+- **Tasks**:
+  1. <concrete bounded action>
+  2. <concrete bounded action>
+- **Verification**:
+  - `<exact command>` — <expected result>
+- **Exit criteria**:
+  - [ ] <observable check>
+- **Rollback**: <exact revert, flag toggle, or down migration>
 ```
 
-### Vendored standalone install
+## Phase 4: Adversarial Review
 
-If you are vendoring only this skill outside the full ECC install, copy the reviewed file from the ECC repository into `~/.claude/skills/blueprint/SKILL.md`. Vendored copies do not have a git remote, so update them by re-copying the file from a reviewed ECC commit rather than running `git pull`.
+Before finalizing, dispatch one isolated reviewer subagent (prefer `strong` model) given only the drafted `plan/blueprint-<slug>.md` and the repo path — not your drafting transcript. Ask it to check all six items:
 
-## Requirements
+1. **Cold-start completeness**: Can a fresh agent execute every step without asking for missing chat context?
+2. **Acyclic dependencies**: No cycles, no missing prerequisites, no step referencing a symbol created in a later step.
+3. **Parallel wave safety**: No two steps in the same wave modify the same file, schema, or shared lockfile.
+4. **Mechanical verification**: Every step lists runnable commands with explicit expected outcomes (not "verify it works").
+5. **Rollback soundness**: Every step touching persisted state, configs, or public contracts has a reversible rollback.
+6. **Scope sizing**: Each step fits one PR and one context window; no mega-steps hiding three refactors.
 
-- Claude Code (for `/blueprint` slash command)
-- Git + GitHub CLI (optional — enables full branch/PR/CI workflow; Blueprint detects absence and auto-switches to direct mode)
+### Anti-Patterns to Flag
+
+- **Layer-only steps** when vertical slices are feasible (schema-only PR with no consumer, leaving unused code for weeks)
+- **Implicit state** ("use the pattern from step 2") instead of naming the file or contract
+- **Unanchored paths** presented as existing when they do not yet exist (must be marked `(new)`)
+- **Missing contract step** in expand–migrate–contract refactors (leaving two sources of truth permanently)
+- **Deferred error handling** pushed to a final "polish" step instead of shipped with each step
+
+Fix every critical finding from the review before writing the final plan.
+
+## Phase 5: Register & Mutate
+
+1. **Register**: Save the final plan at `plan/blueprint-<slug>.md`. Report step count, wave count, max parallelism, and any open decisions to the user.
+2. **Change Log**: Append a `## Change Log` section at the bottom of the plan file. Never rewrite completed step briefs silently.
+
+### Plan Mutation Protocol
+
+When reality diverges mid-execution, apply the smallest change and log it in `## Change Log` (`YYYY-MM-DD | action | steps | reason`):
+
+- **Split**: Step exceeds one context window → replace `S<N>` with `S<N>a` and `S<N>b`, updating downstream `Depends on` edges.
+- **Insert**: Discovered prerequisite → add `S<N>.1`, wire blocking edge into `S<N>`, re-check parallel wave collisions.
+- **Skip**: Already satisfied or obsolete → keep the section, mark status `SKIPPED` with evidence.
+- **Reorder**: Dependency changed → update the Dependency Map table and verify the graph stays acyclic.
+- **Abandon**: Goal dropped → mark `ABANDONED` with reason and confirm whether downstream steps remain valid.
+
+## Related Skills
+
+- `ideation` — diverge on architecture before locking a construction plan
+- `distill` — refine messy ideas and execute issue epics on GitHub
+- `project-management` — formal `REQ-`/`AC-` specs, single-session `plan/` docs, and GitHub issue operations
+- `harness-design` — design recurring automated workflows rather than one-time construction plans

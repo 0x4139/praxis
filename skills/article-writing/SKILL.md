@@ -1,7 +1,6 @@
 ---
 name: article-writing
-description: Write articles, guides, blog posts, tutorials, newsletter issues, and other long-form content in a distinctive voice derived from supplied examples or brand guidance. Use when the user wants polished written content longer than a paragraph, especially when voice consistency, structure, and credibility matter.
-
+description: Write blog posts, essays, guides, tutorials, and newsletter issues in a voice derived from supplied examples or brand guidance. Use for long-form editorial content; skip papers, social posts, and investor memos.
 ---
 
 # Article Writing
@@ -17,8 +16,8 @@ Write long-form content that sounds like a real person or brand, not generic AI 
 
 ## Core Rules
 
-1. Lead with the concrete thing: example, output, anecdote, number, screenshot description, or code block.
-2. Explain after the example, not before.
+1. Lead with something concrete (example, output, anecdote, number, or code block) where it fits — vary openings across sections so every section does not follow the same mechanical template.
+2. Usually place explanation after the example; flip the order when the reader needs framing first (for example, technical prerequisites).
 3. Prefer short, direct sentences over padded ones.
 4. Use specific numbers when available and sourced.
 5. Never invent biographical facts, company metrics, or customer evidence.
@@ -39,7 +38,7 @@ Then extract:
 - tolerance for humor, opinion, and contrarian framing
 - formatting habits such as headers, bullets, code blocks, and pull quotes
 
-If no voice references are given, default to a direct, operator-style voice: concrete, practical, and low on hype.
+If the user asks for a specific voice and gave no examples, ask for 1–2 samples before drafting. If no specific voice is requested, default to a direct, operator-style voice: concrete, practical, and low on hype.
 
 ## Banned Patterns
 
@@ -54,7 +53,7 @@ Delete and rewrite any of these:
 
 1. Clarify the audience and purpose.
 2. Build a skeletal outline with one purpose per section.
-3. Start each section with evidence, example, or scene.
+3. Open each section with evidence, example, or the reader's payoff (vary the rhythm rather than repeating the same opener).
 4. Expand only where the next sentence earns its place.
 5. Remove anything that sounds templated or self-congratulatory.
 
@@ -88,6 +87,8 @@ Before delivering:
 ## Related Skills
 
 - `social-content` — Platform-native social media posts and repurposing
+- `academic-writing` — Research papers and pre-submission review
+- `product-explainer-video` — Turning launch posts or guides into explainer videos
 - `market-research` — Research to inform content angles
 - `investor-materials` — Investor-facing documents
 - `unslop` — Final pass that strips AI tells without losing facts

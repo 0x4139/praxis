@@ -20,7 +20,7 @@ One patch file per finding, under `patches/`, named for the finding id. A unifie
 
 A hardcoded credential cannot be fixed in one diff without the diff itself publishing the secret.
 
-1. **The code patch** — replace the literal with a read from the environment or the secret manager, referencing the value by name only.
+1. **The redacted change note** — never emit a raw unified diff whose `-` line contains the secret literal. Instead, write replacement instructions naming `file:line`, the variable/symbol, and the new env-var or secret-manager lookup (e.g., `Replace the literal at config.go:14 with os.Getenv("API_KEY")`).
 2. **The rotation note** — a separate file saying which credential at which `file:line` must be rotated, in what system, and that **removing it from source does not rotate it**. It remains in git history and must be treated as compromised from the moment it was committed.
 
 The value itself appears in neither file. Check `git check-ignore` before writing anything into the repository, and never write a secret into a file that is tracked.
@@ -38,7 +38,7 @@ Nothing here runs the code unless `prove.md` was invoked. So the patch notes say
 3. `curl -s "localhost:8080/tasks?name=alice"` must still return alice's tasks.
 ```
 
-Where `prove.md` did run, the three-arm result belongs here too — baseline demonstrated the bug, the patched tree does not, and reverting restores the demonstration. That last arm is what shows the patch is what fixed it rather than something incidental about the run.
+Where `prove.md` did run, the three-arm result belongs here too — baseline demonstrated the bug, the patched tree does not, and reverting restores the demonstration. That apply/revert verification happens **exclusively inside `prove.md`'s disposable copy**, never in the user's checkout. That last arm is what shows the patch is what fixed it rather than something incidental about the run.
 
 ## Exit
 

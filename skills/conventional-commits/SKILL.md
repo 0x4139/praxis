@@ -1,6 +1,6 @@
 ---
 name: conventional-commits
-description: Conventional Commits specification for structured commit messages. Enforces type prefixes, scopes, breaking change notation, and SemVer correlation. Use when writing commit messages or reviewing commit history.
+description: Conventional Commits 1.0.0 specification for structured commit messages (type prefixes, optional scopes, breaking change markers, and SemVer bumps). Use when writing or reviewing commits.
 user-invocable: false
 ---
 
@@ -111,7 +111,7 @@ causing token invalidation. Use mutex to serialize refresh.
 ```
 
 ```
-chore: upgrade Go to 1.23
+chore: upgrade Go to 1.24
 ```
 
 ```
@@ -134,7 +134,7 @@ docs(api-design): add rate limiting section
 6. Body MUST begin one blank line after description
 7. Footers MUST begin one blank line after body
 8. Breaking changes MUST be indicated by `!` and/or `BREAKING CHANGE:` footer
-9. Commits without `feat` or `fix` types do not trigger version bumps
+9. Commits without `feat` or `fix` types do not trigger MINOR/PATCH bumps — **except** any type carrying `!` or a `BREAKING CHANGE:` footer (for example `refactor!:` or `chore!:`), which always triggers a **MAJOR** bump.
 
 ## Related Skills
 

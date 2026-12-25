@@ -1,6 +1,6 @@
 ---
 name: go-to-market
-description: Build go-to-market strategies covering problem definition, target market, competitive research, positioning, buyer journey, channel selection, sales planning, goal tracking, and iteration. Use when launching a product, entering a new market, or refining an existing GTM approach.
+description: Build a go-to-market strategy covering problem statement, ICP, competitive matrix, positioning, buyer journey, channels, sales model, metrics, and review cadence. Use when launching a product or entering a new market.
 ---
 
 # Go-To-Market Strategy
@@ -17,7 +17,9 @@ Build a structured GTM strategy from problem statement to measurable launch plan
 
 ## The Process
 
-Work through these steps in order. Each step produces a deliverable — don't skip ahead without completing the previous one.
+Work through these steps in order.
+
+**Anti-fabrication rule:** Never invent customer interviews, quantified pain, competitor pricing, market sizes, proof points, baselines, or 30/90-day targets. Elicit missing company facts from the founder, fetch public market/competitor facts with `market-research`, and mark unvalidated slots `[TBD — needs founder input]` or `[HYPOTHESIS]` instead of guessing.
 
 ### Step 1: Document the Core Problem
 
@@ -80,13 +82,13 @@ Understand the landscape before positioning yourself in it.
 
 ### Step 4: Find Your Positioning and Messaging
 
-Position against the alternative, not the category.
+Run `product-positioning` here if differentiation is unclear. Frame the positioning against the status-quo **alternative**, naming the category only as plain context for the reader:
 
 **Positioning statement:**
 
 ```
 For [target customer] who [situation/trigger],
-[product] is a [category] that [key benefit].
+[product] helps [key outcome] (in [category context]).
 Unlike [primary alternative], we [key differentiator].
 ```
 
@@ -225,10 +227,19 @@ When the strategy is complete, produce a single document with:
 - **"We need to be on every channel"** — spreading thin across 8 channels, effective on none
 - **"Let's just do what [big company] does"** — their GTM worked at their stage, not yours
 
+## Quality Gate
+
+Before delivering:
+- No invented interviews, traction, pricing, market sizes, or baselines — unknowns marked `[TBD — needs founder input]` or `[HYPOTHESIS]`
+- External market/competitor claims trace to fetched or user-supplied sources
+- ICP is concrete (not "everyone") and channels are capped at 2–3 to start
+- Every metric has an owner and realistic baseline/target logic (or `[TBD]`)
+
 ## Related Skills
 
 - `market-research` — Competitive analysis and market sizing
 - `product-positioning` — Differentiation diagnosis; sharpens Step 4 positioning
+- `investor-memo` — Full investment memo structure and template
 - `investor-materials` — Pitch decks and fundraising documents
 - `investor-outreach` — Investor communications
 - `social-content` — Platform-native content creation

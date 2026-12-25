@@ -35,8 +35,7 @@ The standard pattern for Go tests. Define test cases as a slice of structs, iter
 ## Subtests and Parallel Tests
 
 - **Subtests** (`t.Run`): Group related tests sharing setup
-- **Parallel** (`t.Parallel()`): Run independent subtests concurrently
-- Capture loop variables with `tt := tt` before `t.Run`
+- **Parallel** (`t.Parallel()`): Run independent subtests concurrently (Go 1.22+ gives each loop iteration its own variable, so `tt := tt` is only needed on older Go versions)
 
 ## Test Helpers
 
@@ -135,8 +134,7 @@ go test -count=10 ./...            # Flaky detection
   run: go test -race -coverprofile=coverage.out ./...
 - name: Check coverage
   run: |
-    go tool cover -func=coverage.out | grep total | awk '{print $3}' | \
-    awk -F'%' '{if ($1 < 80) exit 1}'
+    go tool cover -func=coverage.out | awk '/^total:/ { sub(/%/, "", $3); if ($3 + 0 < 80) exit 1 }'
 ```
 
 For full code examples, see `examples.md`.

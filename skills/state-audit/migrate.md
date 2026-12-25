@@ -36,7 +36,7 @@ Pin the reachable violations first; they are the ones that matter. Do not attemp
 3. **Move the writers last,** and to one transition function rather than to the new type directly. Scattered writes to a tidy type is the same defect in better clothes.
 4. **Delete the old flags** once nothing reads them. This is the contract step, and skipping it leaves two sources of truth — strictly worse than the flag soup you started with.
 
-For a **persisted** machine the same sequence applies with migrations: add the column, backfill from the flags, dual-write while both exist, cut readers over, then drop. The invariant goes in as a `CHECK` or enum constraint *before* the backfill, so the backfill tells you how many rows already violate it. Guard the write with a compare-and-set on the current state — `where status = $expected` — or concurrent transitions will corrupt the machine the day you ship it.
+For a **persisted** machine the same sequence applies with migrations: first query and remediate existing violating rows (using `reach.md`'s read-only invariant query), then add the column, dual-write while both exist, backfill in batches from the flags, add the `CHECK` constraint as `NOT VALID`, run `VALIDATE CONSTRAINT` once clean, cut readers over, and finally drop the old columns. Adding an enforced `CHECK` constraint *before* backfilling aborts the backfill on the first dirty row instead of reporting a count. Guard writes with a compare-and-set on the current state — `where status = $expected` — or concurrent transitions will corrupt the machine the day you ship it.
 
 ## Then change the behavior, one violation at a time
 

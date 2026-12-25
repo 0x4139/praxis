@@ -1,6 +1,14 @@
 # Position
 
-Settle the argument before a single line of script. Run this as **frontier rounds**, borrowing exactly two things from the distill skill's `../distill/elicit.md`: the Round Format (❓ numbered question + ➡️ recommended answer, `---` between) and the question discipline (3–6 per round — more open decisions means more rounds, not a wall). Everything else in that file is distill-specific and does **not** apply here: no idea-separation playback, no filing parked ideas as issues, and this stage's exit is `script.md`, never distill's specify.
+Settle the argument before a single line of script. Run this as **frontier rounds**: ask 3–6 currently-answerable questions per round, separated by `---`, each formatted as:
+
+```
+❓ **Q1 — <title>**: <question>
+
+➡️ <recommended answer>
+```
+
+More open decisions means another round, not a 12-question wall.
 
 Rules of the interrogation:
 

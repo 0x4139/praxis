@@ -4,11 +4,11 @@ Build and verify the film from the storyboard. Two tiers — pick by deliverable
 
 **Paths**: run all commands from `media/<slug>/`. The verify scripts live in *this skill's* directory, not the media folder — resolve the skill's absolute path once and call them as `"$SKILL_DIR/scripts/…"` (the `scripts/...` spellings below are shorthand for that).
 
-**Style routing first**: if the brief names a style and that pack is installed (`whiteboard-animation`, `isometric-animation`, `diagram-animation` in available skills), invoke it for scene construction and apply this file's verify loop to its output. Not installed → default motion style below; tell the user the pack exists (`npx skills add iart-ai/explainer-video-skills` et al.) rather than imitating a craft we don't carry.
+**Style routing first**: if the brief names a style and that pack is installed (`whiteboard-animation`, `isometric-animation`, `diagram-animation` in available skills), invoke it for scene construction and apply this file's verify loop to its output. Not installed → default motion style below; tell the user the style packs live in `iart-ai/motion-skills` (`npx skills add iart-ai/motion-skills`) rather than imitating a craft we don't carry.
 
 ## Tier 1 — Standalone HTML (default)
 
-One self-contained HTML file in `media/<slug>/project/` — zero toolchain, embeddable, screen-recordable. Scenes driven by one GSAP timeline built from the timing array; include a **seek harness** so stills are deterministic: on load, read `?t=N` and `tl.pause(); tl.seek(t)`.
+One HTML file in `media/<slug>/project/` — zero build toolchain, embeddable, screen-recordable. Inline custom SVGs (do not reference loose external `.svg` files) and load GSAP from a pinned CDN URL — or vendor `gsap.min.js` inline / beside the HTML if the deliverable must work strictly offline. Scenes driven by one GSAP timeline built from the timing array; include a **seek harness** so stills are deterministic: on load, read `?t=N` and `tl.pause(); tl.seek(t)`.
 
 Scene techniques (reuse, don't improvise):
 
@@ -34,7 +34,12 @@ tl.to(stat, { val: 12000, duration: 1.2, ease: "power3.out",
 
 **Audio in Tier 1**: the HTML master is silent — a background track from the brief applies at the MP4 tier (or when the user screen-records); say so rather than wiring fragile autoplay audio.
 
-**Verify**: `scripts/seek-shot.sh project/explainer.html 0 <mid> <end>` → `scripts/contact-sheet.sh sheet.png frame-*.png` → inspect the sheet: hook reads, text inside safe area, nothing clipped, each sampled frame matches its storyboard scene.
+**Verify**: sample one frame inside EACH scene's hold (plus `0` and end), then inspect the tiled contact sheet:
+```bash
+"$SKILL_DIR/scripts/seek-shot.sh" --viewport 1920x1080 project/explainer.html 0 <hold-t1> <hold-t2> ... <end>
+"$SKILL_DIR/scripts/contact-sheet.sh" sheet.png frame-*.png
+```
+Inspect the sheet: hook reads, text inside safe area, nothing clipped, each sampled frame matches its storyboard scene.
 
 ## Tier 2 — Remotion (when the deliverable is an MP4)
 
@@ -46,8 +51,7 @@ Contract:
 - Scene cuts **and** captions driven from the same timing array baked into props:
 
 ```jsx
-const cues = [ { from: 0.3, to: 2.6, text: "…" }, /* from the storyboard */ ];
-export const Captions = () => {
+export const Captions = ({ cues }) => {
   const t = useCurrentFrame() / useVideoConfig().fps;
   const cue = cues.find(c => t >= c.from && t <= c.to);
   return cue ? <div className="cap">{cue.text}</div> : null;
@@ -60,12 +64,12 @@ export const Captions = () => {
 **Verify loop — stills before encode** (render with the shipped props, not just defaults):
 
 ```bash
-npx remotion still Explainer out/f-start.png --frame=0 --props='…'
-npx remotion still Explainer out/f-mid.png   --frame=N --props='…'   # one frame inside EACH scene's hold
-npx remotion still Explainer out/f-end.png   --frame=L --props='…'   # L = durationInFrames - 1
-scripts/contact-sheet.sh sheet.png out/f-*.png                        # inspect: sync, overflow, safe areas
-npx remotion render Explainer renders/explainer.mp4 --props='…'      # only after stills pass
-scripts/probe-mp4.sh renders/explainer.mp4 1920x1080 30              # assert the encoded contract
+npx remotion still Explainer out/f-01-start.png --frame=0 --props='…'
+npx remotion still Explainer out/f-02-mid.png   --frame=N --props='…'   # one frame inside EACH scene's hold (zero-padded: f-02, f-03, ...)
+npx remotion still Explainer out/f-03-end.png   --frame=L --props='…'   # L = durationInFrames - 1
+"$SKILL_DIR/scripts/contact-sheet.sh" sheet.png out/f-*.png             # inspect: sync, overflow, safe areas
+npx remotion render Explainer renders/explainer.mp4 --props='…'         # only after stills pass
+"$SKILL_DIR/scripts/probe-mp4.sh" renders/explainer.mp4 1920x1080 30    # assert the encoded contract
 ```
 
 ## Done When

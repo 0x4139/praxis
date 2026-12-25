@@ -5,8 +5,8 @@ Turn the elicitation conversation into a spec. **Synthesis only — do not inter
 ## Process
 
 1. **Ground in the repo.** If the codebase hasn't been explored yet, do it now — the spec should use the project's existing vocabulary and respect its architectural decisions.
-2. **Sketch the test seams.** Where will this feature be verified? Prefer existing seams; propose new ones at the highest point possible — the fewer seams, the better. Confirm the seams with the user before writing.
-3. **Write the spec** using the template below, to `spec/spec-[purpose]-[description].md` (same convention as the `project-management` skill).
+2. **Pull test seams from elicitation.** Prefer existing seams; propose a new seam only as a one-round targeted question if elicitation omitted it.
+3. **Write the spec** using the template below, to `spec/spec-[purpose]-[description].md` (same convention as `project-management`).
 4. **Confirm and hand off.** Show the user the spec, apply their edits, then offer the next stage: slice it into tickets (`slice.md`).
 
 When the work needs contract-level rigor — formal REQ-/AC- identifiers, interface schemas, compliance traceability — use the `project-management` skill's `specification.md` and its template instead; this template optimizes for speed from conversation to tickets.

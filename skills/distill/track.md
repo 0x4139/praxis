@@ -11,44 +11,55 @@ Epic state — every ticket, its blockers, and overall progress:
 ```bash
 gh api graphql -f query='{ repository(owner: "ORG", name: "REPO") { issue(number: EPIC) {
   subIssuesSummary { total completed percentCompleted }
-  subIssues(first: 100) { nodes {
-    number title state
-    assignees(first: 5) { nodes { login } }
-    labels(first: 10) { nodes { name } }
-    blockedBy(first: 20) { nodes { number state } }
-  } }
+  subIssues(first: 100) {
+    pageInfo { hasNextPage }
+    nodes {
+      number title state stateReason closedAt
+      assignees(first: 5) { nodes { login } }
+      labels(first: 10) { nodes { name } }
+      blockedBy(first: 20) {
+        pageInfo { hasNextPage }
+        nodes { number state stateReason }
+      }
+    }
+  }
 } } }'
 ```
 
-Derive the buckets:
+If `blockedBy.pageInfo.hasNextPage` is `true` for any issue, query that issue's blockers separately before declaring it unblocked.
 
-| Bucket | Rule |
-|--------|------|
-| **Done** | `state == CLOSED` |
-| **In progress** | open, and assigned or labeled `in-progress` |
-| **Blocked** | open, with at least one blocker still `OPEN` — report *which* blockers |
-| **Next (the frontier)** | open, unassigned, every blocker `CLOSED` or none |
+Derive the buckets using strict precedence (`Done > Blocked > In progress > Next`):
+
+| Priority | Bucket | Rule |
+|----------|--------|------|
+| 1 | **Done** | `state == CLOSED` |
+| 2 | **Blocked** | open, with at least one blocker still `OPEN` — report *which* blockers |
+| 3 | **In progress** | open, no open blockers, and assigned or labeled `in-progress` |
+| 4 | **Next (the frontier)** | open, unassigned, not labeled `in-progress`, every blocker `CLOSED` or none |
+
+Note: closed blockers intentionally stay linked in GitHub's dependency graph to preserve history — do **not** delete `blocked_by` edges when a blocker closes.
 
 ## Standup Format
 
 ```
 ## <epic title> — <completed>/<total> (<pct>%)
 
-Done since last standup: #12 <title>, #14 <title>
-In progress:             #15 <title> (@who)
-Blocked:                 #17 <title> — waiting on #15
-Next up:                 #16 <title>, #18 <title>
+Recently closed (last 7d): #12 <title>, #14 <title>   # filtered by closedAt
+In progress:               #15 <title> (@who)
+Blocked:                   #17 <title> — waiting on #15
+Next up:                   #16 <title>, #18 <title>
 ```
 
 Answer narrower questions from the same data: "what's next" → the frontier, ordered by how many open tickets each one unblocks (highest leverage first); "what's blocked" → the blocked bucket with blocker numbers; "status" → the header line plus counts.
 
 ## Across Epics
 
-List epics and their progress:
+Discover epics regardless of whether the org uses Issue Type `Epic` or an `epic` label:
 
 ```bash
-gh issue list --label epic --state all --json number,title,state
-# then subIssuesSummary per epic via the query above
+gh search issues --repo ORG/REPO "type:Epic" --json number,title,state
+gh issue list --repo ORG/REPO --label epic --state all --json number,title,state
+# deduplicate by number, then run subIssuesSummary per epic via the query above
 ```
 
 Milestone view (deliverable-level): `gh api "repos/ORG/REPO/milestones?state=open" --jq '.[] | {title, open_issues, closed_issues}'`
@@ -57,6 +68,7 @@ Milestone view (deliverable-level): `gh api "repos/ORG/REPO/milestones?state=ope
 
 Run when numbers look off:
 
-- Open ticket whose blockers are all closed but sits unassigned for days → surface it ("frontier is starving")
-- Closed ticket with open tickets still blocked on it → the dependency should have been removed on close; fix it
-- Ticket `in-progress` with no assignee, or assigned with no activity → flag for the user, don't chase on your own
+- Open ticket whose blockers are all closed, unassigned, and not `in-progress` for days → surface it ("frontier is starving")
+- Open ticket blocked on a blocker closed with `stateReason == NOT_PLANNED` (`wontfix`) → flag for human triage; the downstream requirement may now be invalid or unblocked
+- Ticket labeled `in-progress` with no assignee, or assigned with no recent activity → flag for the user; don't chase on your own
+- Ticket labeled `in-progress` while also having an `OPEN` blocker → flag the conflict

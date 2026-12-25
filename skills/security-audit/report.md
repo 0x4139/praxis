@@ -90,7 +90,18 @@ File and line, never the value. Findings get pasted into tickets, decks, and com
 
 Where identifying it needs a fragment, mask to a short prefix: `AKIA****`, `postgres://app_user:****@db-prod…`. A variable name is not a value. `${API_KEY}` and `<your-token>` are not values. In a `user:password` pair only the password is. Both halves of a key pair are. A truncated or encoded copy of a secret is still the secret.
 
-A hardcoded-credential finding gets **no** "Link to the change" line — the changed line it would name *is* the credential.
+Never quote the changed line for a hardcoded-credential finding — cite `file:line` only.
+
+## Final Critic Pass
+
+Before delivering `REPORT.md`, dispatch the reserved **final critic** (one fresh agent that did not hunt or vote). Hand it `REPORT.md`, `votes/`, `ledger.md`, and `findings/`. It checks:
+
+1. Every finding `F1…Fn` has a complete 3-vote panel in `votes/` with at least 2 `true-positive` votes, and no severity exceeds the hunter's rating.
+2. Every coverage claim matches `ledger.md` statuses and files read (no unexamined directory claimed covered).
+3. No secret values, raw escape sequences, or unverified execution claims leaked into `REPORT.md`.
+4. Dropped candidates and incomplete panels are counted accurately in the summary arithmetic.
+
+Fix any discrepancy the critic flags before handing the report to the user.
 
 ## The Clean Run
 

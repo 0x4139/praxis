@@ -15,12 +15,13 @@ Each triaged issue carries exactly **one category** and **one state** label:
 | Kind | Values |
 |------|--------|
 | Category | `bug`, `enhancement` — via **issue type** (`Bug`, `Feature`) when the org has issue types configured, via label otherwise; never both |
-| State | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` — always labels |
+| State | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `in-progress`, `wontfix` — always labels |
 
 - `needs-triage` — awaiting evaluation (the default entry state)
 - `needs-info` — waiting on the reporter; returns to `needs-triage` when they reply
 - `ready-for-agent` — fully specified; an agent can pick it up cold
 - `ready-for-human` — needs human judgment, external access, or manual testing
+- `in-progress` — actively being implemented (`execute.md` swaps `ready-for-agent` → `in-progress`)
 - `wontfix` — will not be actioned (close it)
 
 Check `gh label list --limit 1000` first; map to existing label names where the repo already has equivalents, and create missing ones (with color and description) rather than duplicating. Conflicting state labels on one issue: flag and ask before touching anything.

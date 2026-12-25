@@ -1,6 +1,6 @@
 ---
 name: project-management
-description: Manage the lifecycle of software work — write specifications, turn them into machine-readable implementation plans, and track execution as GitHub issues. Use when the user asks for a spec, requirements doc, or data contract; an implementation plan, plan file, or task breakdown; or to create/update GitHub issues, file a bug or feature request, break a feature into sub-issues, or manage labels, milestones, issue types, or blocked-by dependencies. Triggers on "write a spec", "plan this feature", "create an issue", "break this down", "track this work".
+description: Write formal REQ-/AC- specifications, single-session phased implementation plans, and manage GitHub issues (epics, sub-issues, labels, milestones, blocked-by edges). Use for formal specs, plan files, or direct issue tracking.
 ---
 
 # Project Management
@@ -28,6 +28,7 @@ Each stage hands off to the next: a spec is executed via a plan; a plan's phases
 
 ## Related Skills
 
-- `blueprint` — multi-session, multi-agent construction plans with per-step context briefs and adversarial review; use it instead of `implementation-plan.md` when work spans many sessions or agents.
-- `api-design` — REST conventions for the interfaces a spec describes.
-- `conventional-commits` — commit messages once execution starts.
+- `distill` — interactive refinement from messy idea dumps into lightweight specs, vertical-slice tickets, execution, and standups (this skill provides the `gh` issue plumbing it calls)
+- `blueprint` — multi-session, multi-PR construction plans with cold-start step briefs and adversarial review; use it instead of `implementation-plan.md` when work spans many sessions or agents
+- `api-design` — REST conventions for the interfaces a spec describes
+- `conventional-commits` — commit messages once execution starts

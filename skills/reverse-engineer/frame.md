@@ -20,9 +20,7 @@ A single sharp question needs no ceremony: *"which endpoint does it post the lic
 
 ## 2. Confirm Authorization
 
-Once, briefly. The user's own build, their employer's artifact, something they licensed, a research or CTF target, or a vendor artifact they are permitted to inspect. Understanding software you run, interoperating with it, and researching its security are ordinary legitimate work and need no justification beyond the confirmation.
-
-Stop and ask if the target looks like someone else's private data rather than a shipped artifact — a database of real users, a capture of a third party's traffic, a process belonging to someone else.
+Once, briefly. If the user explicitly names their own artifact ("my build", "./dist/app"), treat authorization as confirmed and proceed. Ask only when ownership is unclear: a third-party artifact, a CTF/research target without stated permission, or anything that looks like someone else's private data (a database of real users, a capture of a third party's traffic, a process belonging to someone else).
 
 Where a commercial decompiler is involved, the user supplies it and is responsible for its licence.
 
@@ -40,10 +38,17 @@ A deep run is the only shape that should reach rung 6 or 7 of the cost ladder, a
 
 ## 4. Declare the Artifact
 
-Record what you were given, exactly: path, size, and the checksum. Everything downstream is a claim about *this* artifact, and a findings doc that does not say which build it describes is worth very little three months later.
+Record what you were given, exactly. Everything downstream is a claim about *this* artifact, and a findings doc that does not say which build it describes is worth very little three months later.
 
 ```sh
+# Single file
 shasum -a 256 TARGET || sha256sum TARGET
+
+# Directory / .app bundle — record path, file count, and hash of manifest/main binary
+ls -ld TARGET && find TARGET -maxdepth 3 -type f | wc -l
+
+# Live PID or HTTP endpoint — record PID/command line or URL + timestamp
+ps -p PID -o pid,ppid,comm,args    # or curl -sI URL | head -10
 ```
 
 ## Exit

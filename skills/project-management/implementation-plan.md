@@ -27,7 +27,7 @@ A plan file is a contract for execution: any competent agent or human should be 
 
 ## Identifier Discipline
 
-Every identifier (`REQ-`, `SEC-`, `CON-`, `GUD-`, `PAT-`, `GOAL-`, `TASK-`, `ALT-`, `DEP-`, `FILE-`, `TEST-`, `RISK-`, `ASSUMPTION-`, each with a 3-digit number) is **declared exactly once** — the leading cell of a table row or the bolded prefix of a bullet. It may then be **referenced** freely (a task citing a requirement, one task citing another). References are not collisions.
+Every identifier (`REQ-`, `SEC-`, `CON-`, `GUD-`, `PAT-`, `GOAL-`, `TASK-`, `ALT-`, `DEP-`, `FILE-`, `TEST-`, `RISK-`, `ASSUMPTION-`, each with a 3-digit number) is **declared exactly once** — the leading cell of a table row or the bolded prefix of a bullet. It may then be **referenced** freely (a task citing a requirement, one task citing another). When a plan inherits IDs from an existing spec in Section 1, cite them verbatim as references (for example, `Spec REQ-001: ...`) rather than re-declaring them.
 
 Run before finalizing; both checks must return zero rows:
 
@@ -38,9 +38,9 @@ PLAN_FILE="plan/<purpose>-<component>-<version>.md"
 grep -oE '\| (TASK|GOAL)-[0-9]+ \|' "$PLAN_FILE" \
   | sed -E 's/.*((TASK|GOAL)-[0-9]+).*/\1/' | sort | uniq -d
 
-# Duplicate declarations in bullet lines
-grep -oE '^- \*\*(REQ|SEC|CON|GUD|RISK|ASSUMPTION|TASK|GOAL|FILE|TEST|PAT|ALT|DEP)-[0-9]+\*\*:' "$PLAN_FILE" \
-  | sed -E 's/^- \*\*([A-Z]+-[0-9]+)\*\*:.*/\1/' | sort | uniq -d
+# Duplicate declarations in bullet lines (matches bolded and unbolded GOAL/TASK prefixes)
+grep -oE '^- (\*\*)?(REQ|SEC|CON|GUD|RISK|ASSUMPTION|TASK|GOAL|FILE|TEST|PAT|ALT|DEP)-[0-9]+(\*\*)?:' "$PLAN_FILE" \
+  | sed -E 's/^- (\*\*)?([A-Z]+-[0-9]+)(\*\*)?:.*/\2/' | sort | uniq -d
 ```
 
 Any output means a duplicate declaration: renumber and re-run until clean.

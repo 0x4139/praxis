@@ -10,7 +10,7 @@ The richest vein and the least consequential. Look for clusters of boolean state
 
 ```
 rg -n 'useState<?boolean|useState\((true|false)\)' --glob '*.{ts,tsx,js,jsx}'
-rg -n 'is[A-Z]\w*|has[A-Z]\w*|should[A-Z]\w*' --glob '*.{tsx,vue,svelte}' -o | sort | uniq -c | sort -rn | head -40
+rg --no-filename --no-line-number -o 'is[A-Z]\w*|has[A-Z]\w*|should[A-Z]\w*' --glob '*.{tsx,vue,svelte}' | sort | uniq -c | sort -rn | head -40
 ```
 
 The second command is the one that matters: it ranks flag names by frequency across the codebase, and the top of that list is usually three or four machines wearing different names in different files.
@@ -32,7 +32,7 @@ The canonical case. A boolean pair that cannot express the states it is used for
 
 ```
 rg -n 'isLoading|isFetching|isPending|isError|setError|loading, *error' --glob '*.{ts,tsx,js}'
-rg -n 'useEffect\(' -A6 --glob '*.{ts,tsx}' | rg -n 'setLoading|setData|setError'
+rg -n 'useEffect\(' -A6 --glob '*.{ts,tsx}' | rg 'setLoading|setData|setError'
 ```
 
 Query libraries already own this machine. A hand-rolled loading/error pair *beside* a query hook is a duplicate machine, which is a `delete` candidate rather than a `model` one. Check for abort handling: a request with no `AbortController` whose component can unmount has an unmodelled event.

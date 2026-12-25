@@ -1,6 +1,6 @@
 ---
 name: ideation
-description: Parallel divergent ideation for open-ended decisions — spawn isolated subagent branches under different cognitive frames, then score, cluster, flag traps, and commit to a shortlist. Use for open-ended design, architecture, naming, API surface, positioning, or strategy questions where the obvious answer being wrong is costly, or for hypothesis generation on bugs with unknown root cause. Skip for lookups, syntax, bugs with a known cause, or closed phrasing like "quick", "just give me", or "standard".
+description: Parallel divergent ideation using isolated subagents under distinct cognitive frames, followed by clustering, trap flagging, and a committed shortlist. Use for open-ended architecture, API surface, naming, strategy, or unknown-root-cause hypothesis questions.
 ---
 
 # Ideation
@@ -19,12 +19,12 @@ The first three answers to any open question are the ones every senior engineer 
 
 ## Pre-Flight Gate
 
-This is expensive: 8–9 subagent calls, 5–10x the cost of a direct answer. Run this gate first.
+This uses 5 parallel subagent calls in Phase 1 (3–5x the cost of a direct answer). Run this gate first.
 
 1. **Explicit invocation?** User invoked the skill by name or asked for wide exploration → skip the gate, go to Phase 1.
 2. **Open-ended?** Would a senior engineer give multiple viable answers? One canonical answer → abort.
-3. **High-stakes?** Is the obvious answer being wrong actually costly (architecture, public API, real product name, schema)? No → abort.
-4. **Closed phrasing?** Any "quick", "just tell me", "just give me", "one-liner", "standard" in the request → abort.
+3. **Closed phrasing?** Any "quick", "just tell me", "just give me", "one-liner", "standard" in the request → abort.
+4. **Worth exploring?** Skip only if the choice is trivially reversible with zero downstream cost (e.g., naming a local loop variable). Real architecture, public API, product naming, strategy, and unknown-root-cause debugging always pass.
 
 On abort: answer directly, optionally with one line — "For a wider exploration under parallel frames, invoke `ideation` explicitly."
 
@@ -35,18 +35,18 @@ Two strict phases. Never mix them: a critic running during generation strangles 
 ### Phase 1: Diverge (critic off)
 
 1. Pick 5 frames from the table below — 4 matched to the problem domain, 1 wild for range.
-2. Spawn 5 **parallel, isolated** subagents, one per frame — one message, five subagent calls. Each gets only: the problem, the user's context, its frame prompt (the Vantage text from the table, verbatim — paraphrasing dilutes the frames toward each other), and this instruction:
+2. Spawn 5 **parallel, isolated** subagents, one per frame — one message, five subagent calls, **no repo/tool calls needed** unless the prompt lacks basic context. Each gets only: the problem, the user's context, its frame prompt (the Vantage text from the table, verbatim — paraphrasing dilutes the frames toward each other), and this instruction:
 
-   > You are a generator, not a critic. Produce up to 6 short, distinct ideas under this frame — one sentence each, with a one-line rationale. Stop early if new ideas repeat the shape of existing ones. Do not evaluate, rank, or hedge. The first three obvious answers are banned; push past them.
+   > You are a generator, not a critic. Produce up to 6 short, distinct ideas under this frame — one sentence each, with a one-line rationale. Stop early if new ideas repeat the shape of existing ones. Do not evaluate, rank, or hedge. Unless your frame is "$0 and one hour", skip the textbook default answer and push past it.
 
 3. **Isolation invariant:** the invariant is context isolation, not simultaneity — sequential isolated subagents are acceptable when parallel dispatch isn't available. What breaks the method: simulating branches inline in your own context, or feeding one branch's ideas to another. Shared context anchors every branch to the first idea — one wide thought, not five independent ones.
 
 ### Phase 2: Converge (critic on)
 
-1. **Score** every idea 0–10 on three axes: novelty (distance from the default), viability (could it ship), fit (does it answer the actual question). Rank by weighted score: viability 0.40 + novelty 0.35 + fit 0.25.
-2. **Flag traps.** An idea that scores well but hides a cost — won't scale, false economy, premature abstraction — gets flagged with a one-line reason, not silently dropped.
+1. **Rate** every idea `High` / `Med` / `Low` on three axes: **Viability** (could it ship), **Novelty** (distance from the default), and **Fit** (does it answer the actual question). Prioritize `High` Viability + `High` Fit, breaking ties with Novelty. (Qualitative ratings beat fake decimal precision.)
+2. **Flag traps.** An idea that looks strong but hides a cost — won't scale, false economy, premature abstraction — gets flagged with a one-line reason, not silently dropped.
 3. **Cluster** by underlying angle, not surface keywords: "remove-the-server plays", "batching plays", "rename-the-category plays". 3–6 clusters.
-4. **Deepen the shortlist** (2–4 picks by weighted score, traps excluded). For each pick, one subagent — given the idea, its cluster, the problem, and the user's context — produces: a 4–8 sentence sketch of how it works, the load-bearing risk, the first concrete step, and 2–3 child variations.
+4. **Deepen the shortlist inline** (2–4 picks, traps excluded). Context isolation is already done in Phase 1; do not burn extra subagents here. For each pick, write a 4–8 sentence sketch of how it works, the load-bearing risk, the first concrete step, and 2–3 child variations.
 
 ## Frames
 
@@ -68,7 +68,7 @@ Re-running the same problem in a session? Pick frames not yet used, so each run 
 Structure is half the value — never collapse this into prose:
 
 1. **Brief** — one or two lines restating the problem and any reframe
-2. **Wide set** — all ideas grouped by cluster, one phrase each, score chips with the weighted total like `[N7 V8 F9 · 7.9]`
+2. **Wide set** — all ideas grouped by cluster, one phrase each, rating chips like `[V:High N:Med F:High]`
 3. **Shortlist** — 2–4 picks with one-line reasons; mark the non-obvious-but-viable pick ★; list traps separately with reasons
 4. **Deep dives** — one per shortlist pick: sketch, load-bearing risk, first concrete step, child ideas
 5. **Provocation** — one wildcard question that opens a new direction to push into

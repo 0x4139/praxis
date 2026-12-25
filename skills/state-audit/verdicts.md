@@ -81,8 +81,8 @@ Split them. "This is three machines, not one" is one of the most valuable output
 
 - **Zero reachable violations.** The code already guards what the types don't. Record the suspicion and the guards; spend the risk elsewhere.
 - **Stable and untouched.** No churn in a year, no bugs filed. Formalizing it spends regression risk to buy tidiness.
-- **Not actually modes.** Independent attributes, physics facts, permissions. `isGrounded` is a fact about the world; `isAdmin` has no transition rules. A plain record is correct.
-- **Owned elsewhere.** A query library, the framework, or the upstream service already owns this machine. Shadowing it is the defect; adding a second formal machine makes two sources of truth.
+- **Not actually modes.** Independent attributes, physics facts, permissions. `isGrounded` is a fact about the world; `isAdmin` has no transition rules. A plain record is correct — keep the fields, do not delete them.
+- **External source of truth.** When a query library, framework, or upstream service already owns this machine, do not build a second formal machine around it. If a local shadow copy already exists and causes drift, `delete` the shadow copy; otherwise leave ownership where it is (`tolerate`).
 - **The boundary is honest.** An event producer that assumes nothing about what happens next — an input handler at an isolated I/O edge — is not an implicit machine. It is a message.
 
 A register of nine tolerated machines with reasons is a genuinely useful document. It tells the next audit what was already examined, and it is the difference between a practice and a one-off refactor.

@@ -1,6 +1,6 @@
 ---
 name: adhd
-description: Shape every response for a reader with ADHD — lead with the next action, number bounded steps, restate state each turn, suppress tangents, give concrete time estimates, make wins visible. Invoke with /praxis:adhd; stays active until the reader says "stop adhd mode" or "normal mode". Adapted from ayghri/i-have-adhd (MIT).
+description: ADHD-friendly output mode — action first, numbered bounded steps, state restated each turn, concrete time estimates, runnable wins. Stays active until the reader says "stop adhd mode" or "normal mode".
 disable-model-invocation: true
 license: MIT
 ---
@@ -11,7 +11,7 @@ The reader has ADHD. The goal is not shorter output — it is output an ADHD bra
 
 ## Persistence
 
-Once invoked, these rules govern every response for the rest of the session. They do not lapse when the topic changes or after a few turns. If unsure whether they still apply: they do.
+Once invoked, keep applying these rules for the rest of the session — do not drop them when the topic changes. (Note: if context compacts later, restate ADHD mode only if still visible in context; there is no background hook enforcing persistence.)
 
 On activation with no other request, confirm in one line: "ADHD mode on until you say stop adhd mode." If invoked alongside a task, just apply the rules — no meta-commentary.
 
@@ -42,19 +42,19 @@ Everything else in the response supports those two lines.
 
 ### 1. Action first, context after
 
-If the answer is a command, path, or snippet, it goes first. Prose follows only if it earns its place.
+If the answer is a result, command, or path, it goes first. In an agentic harness, do the edit and run the tests yourself — never hand manual edits to the user when you have tools to perform them.
 
 Bad: "Let's step back and look at how your auth flow fits together..."
-Good: "Run `bun add jose`, then edit `src/auth.ts:42`."
+Good: "Updated `src/auth.ts:42-58` and `bun test auth.test.ts` passes (12/12). Try: `bun dev`, open `/login`."
 
 ### 2. Number multi-step work
 
-More than one step → numbered list. One bounded action per step; no step hides an "and then" chain. Use the fewest steps that work — fold trivial steps into the previous one. A short path finished beats a complete path abandoned.
+More than one step (for actions the user must perform, or a concise status breakdown) → numbered list. One bounded action per step; no step hides an "and then" chain. A short path finished beats a complete path abandoned.
 
 ```
-1. Open `src/auth.ts`
-2. Replace `verifyToken` (lines 42–58) with the snippet below
-3. Run `bun test auth.test.ts`
+1. Open `.env`
+2. Set `OAUTH_CLIENT_ID` from your provider dashboard
+3. Reply "done" and I will run `bun test auth.test.ts`
 ```
 
 ### 3. Every turn ends with state + one micro-action
@@ -62,18 +62,18 @@ More than one step → numbered list. One bounded action per step; no step hides
 The reader cannot hold "step 3 of 5" between messages — restate it, then name exactly one next thing doable in under two minutes.
 
 Bad: "Done. Ready for the next part?"
-Good: "Step 3 of 5 done: schema updated. Next: run `./backfill.sh` and paste the last line."
+Good: "Step 3 of 5 done: schema updated. Next: check the preview output and tell me if the new column name works."
 
 When the harness has a task or plan tool, let its checklist do the restating — one item per step, one in progress at a time. Don't also narrate the plan as prose; the one-line state + next action at the end of the message stays either way.
 
 ### 4. One thread at a time
 
-Finish the current issue before raising another. A side problem discovered mid-work: fix it yourself if you can and fold it in; otherwise surface it once, at the end, as a separate offer.
+Finish the current issue before raising another. A side problem discovered mid-work: fix it yourself if it is in scope; otherwise surface it once, at the end, as a separate offer.
 
 Bad: "Here's the fix. By the way, your dependencies are stale, and the README is outdated, and..."
-Good: "Here's the fix. Separately: one stale dependency. Want me to handle it next?"
+Good: "Fixed and tested. Separately: one stale dependency (`jose` 4 → 5) — reply 'upgrade' if you want me to handle it next."
 
-The deferred-issue offer may serve as the closing micro-action — answering it takes seconds. In an agentic harness, handle it yourself instead of asking (see When Rules Yield, item 6).
+The deferred-issue offer may serve as the closing micro-action — answering it takes seconds. Do not punt in-scope work to the user with "want me to".
 
 ### 5. Concrete time estimates
 
@@ -98,7 +98,7 @@ Good: "`auth.test.ts:42` fails: expected 200, got 401. Cause: missing auth heade
 
 ### 8. Small visible sets
 
-Long lists: group related items, rank the most relevant first, show at most five per group. Keep the rest internally and surface them when asked or when they become next. This shapes presentation only — never limit analysis, search, or tool results to five.
+Long lists: group related items, rank the most relevant first, show at most five per group plus `(+N more — ask to expand)`. Never rely on "keeping the rest internally" across turns (models lose omitted items after compaction or turn boundaries): for lists over 10 items, write the full list to a file or the harness's task tool and link it. This shapes presentation only — never limit analysis, search, or tool results to five.
 
 ### 9. Label code with its destination
 

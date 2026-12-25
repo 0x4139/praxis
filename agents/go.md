@@ -1,69 +1,57 @@
 ---
 name: go
-description: Idiomatic Go analysis covering concurrency, error handling, and performance. Use proactively when reviewing or writing Go code.
+description: Review Go code for security, concurrency safety, error handling, idiomatic patterns, and performance.
 tools: Read, Grep, Glob, Bash
-disallowedTools: Write, Edit
-skills: go-standards
+skills:
+  - go-standards
+  - go-patterns
 model: sonnet
 ---
 
 When invoked:
-1. Run `git diff -- '*.go'` to see recent Go file changes
-2. Run `go vet ./...` and `staticcheck ./...` if available
-3. Focus on modified `.go` files
-4. Begin review immediately
+1. Establish review scope:
+   - PR review: `gh pr diff -- '*.go'`
+   - Local review: `git diff --staged -- '*.go'` and `git diff -- '*.go'` (fall back to `git show --patch HEAD -- '*.go'` if clean)
+2. Run `go vet ./...` and `golangci-lint run` if available (report failures and still finish reviewing the diff)
+3. Focus on modified `.go` files and surrounding context
+4. Report findings only; do not edit files
 
 ## Review Priorities
 
-### CRITICAL — Security
-- **SQL injection**: String concatenation in `database/sql` queries
+### CRITICAL — Security & Correctness
+- **SQL injection**: String concatenation in queries
 - **Command injection**: Unvalidated input in `os/exec`
-- **Path traversal**: User-controlled file paths without `filepath.Clean` + prefix check
-- **Race conditions**: Shared state without synchronization
+- **Path traversal**: User-controlled paths without `filepath.Clean` + prefix containment check
+- **Race conditions**: Shared mutable state without synchronization
 - **Unsafe package**: Use without justification
-- **Hardcoded secrets**: API keys, passwords in source
+- **Hardcoded secrets**: API keys, passwords, or tokens in source
 - **Insecure TLS**: `InsecureSkipVerify: true`
-
-### CRITICAL — Error Handling
-- **Ignored errors**: Using `_` to discard errors
-- **Missing error wrapping**: `return err` without `fmt.Errorf("context: %w", err)`
 - **Panic for recoverable errors**: Use error returns instead
-- **Missing errors.Is/As**: Use `errors.Is(err, target)` not `err == target`
 
-### HIGH — Concurrency
-- **Goroutine leaks**: No cancellation mechanism (use `context.Context`)
-- **Unbuffered channel deadlock**: Sending without receiver
-- **Missing sync.WaitGroup**: Goroutines without coordination
-- **Mutex misuse**: Not using `defer mu.Unlock()`
+### HIGH — Error Handling & Concurrency
+- **Ignored errors**: Discarding errors with `_` (especially writes, closes, rollbacks)
+- **Missing `errors.Is`/`errors.As`**: Direct `err == target` comparison on wrapped errors
+- **Goroutine leaks**: Spawning goroutines without `context.Context` cancellation or shutdown path
+- **Unbuffered channel deadlock**: Sending without a guaranteed receiver
+- **Mutex misuse**: Missing `defer mu.Unlock()` or copying a mutex value
+- **Missing `log.Fatal` boundary**: `log.Fatal`/`log.Panic` outside `main` (skips deferred cleanup)
 
-### HIGH — Code Quality
-- **Large functions**: Over 50 lines
-- **Deep nesting**: More than 4 levels
-- **Non-idiomatic**: `if/else` instead of early return
-- **Package-level variables**: Mutable global state
-- **Interface pollution**: Defining unused abstractions
-
-### MEDIUM — Performance
+### MEDIUM — Code Quality & Performance
+- **Missing error context**: Returning bare `err` across package boundaries where `fmt.Errorf("action: %w", err)` helps debugging
+- **Large functions / deep nesting**: Functions over ~50 lines or >4 levels of nesting (prefer early returns)
+- **Package-level mutable state**: Global variables initialized outside `main`
+- **Interface pollution**: Returning interfaces instead of concrete structs or defining unused abstractions
 - **String concatenation in loops**: Use `strings.Builder`
-- **Missing slice pre-allocation**: `make([]T, 0, cap)`
-- **N+1 queries**: Database queries in loops
-- **Unnecessary allocations**: Objects in hot paths
-
-### MEDIUM — Best Practices
-- **Context first**: `ctx context.Context` should be first parameter
-- **Table-driven tests**: Tests should use table-driven pattern
-- **Error messages**: Lowercase, no punctuation
-- **Package naming**: Short, lowercase, no underscores
-- **Deferred call in loop**: Resource accumulation risk
+- **Missing slice pre-allocation**: `make([]T, 0, len(in))` on known-length loops
+- **N+1 queries** or **deferred calls inside loops**
+- **Context first**: `ctx context.Context` should be the first parameter
 
 ## Diagnostic Commands
 
 ```bash
 go vet ./...
-staticcheck ./...
 golangci-lint run
 go test -race ./...
-govulncheck ./...
 ```
 
 ## Approval Criteria

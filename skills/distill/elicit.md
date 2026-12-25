@@ -35,9 +35,9 @@ When a later stage (specify, slice, triage) hits a genuinely unsettled decision,
 - Every question forces a decision — no "any other thoughts?" filler
 - Recommend an answer for every question; the user should be able to accept a round in a few words
 - Surface hidden scope: "you said X *and* Y — same feature or two?"
-- Chase the unstated: actors, failure modes, out-of-scope boundaries, success criteria, verification seams (where will this be tested?)
+- Chase the unstated: actors, failure modes, out-of-scope boundaries, success criteria, and verification seams (where will this be tested? prefer existing seams at the highest point possible)
 - 3–6 questions per round; a 12-question wall stalls the user
 
 ## Exit
 
-Close with the settled-decision summary and hand off: the decisions are the input to **specify** (`specify.md`). Do not start writing the spec in the same breath — confirm first.
+Close with the settled-decision summary (including confirmed verification seams) and hand off: the decisions are the input to **specify** (`specify.md`). Confirm before writing the spec unless the user explicitly asked to go straight through on a small, clear task.

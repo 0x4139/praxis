@@ -41,15 +41,16 @@ Before applying any migration:
 ### Adding a Column Safely
 
 ```sql
--- GOOD: Nullable column, no lock
+-- GOOD: Nullable column (metadata-only, still takes brief ACCESS EXCLUSIVE lock; set lock_timeout)
+SET lock_timeout = '5s';
 ALTER TABLE users ADD COLUMN avatar_url TEXT;
 
--- GOOD: Column with default (Postgres 11+ is instant, no rewrite)
+-- GOOD: Column with non-volatile default (Postgres 11+ is metadata-only; volatile defaults like random() rewrite the table)
+SET lock_timeout = '5s';
 ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT true;
 
--- BAD: NOT NULL without default on existing table (requires full rewrite)
+-- BAD: NOT NULL without default on a non-empty table fails immediately with "contains null values"
 ALTER TABLE users ADD COLUMN role TEXT NOT NULL;
--- This locks the table and rewrites every row
 ```
 
 ### Adding an Index Without Downtime
@@ -65,21 +66,25 @@ CREATE INDEX CONCURRENTLY idx_users_email ON users (email);
 -- Most migration tools need special handling for this
 ```
 
-### Renaming a Column (Zero-Downtime)
+### Renaming a Column (Zero-Downtime: Expand → Migrate → Contract)
 
-Never rename directly in production. Use the expand-contract pattern:
+Never rename directly in production:
 
 ```sql
--- Step 1: Add new column (migration 001)
+-- Step 1 (migration 001): Add new nullable column
+SET lock_timeout = '5s';
 ALTER TABLE users ADD COLUMN display_name TEXT;
 
--- Step 2: Backfill data (migration 002, data migration)
-UPDATE users SET display_name = username WHERE display_name IS NULL;
+-- Step 2 (deploy app): Dual-write both username and display_name; still read username
 
--- Step 3: Update application code to read/write both columns
--- Deploy application changes
+-- Step 3 (separate backfill script outside a migration TX): Backfill rows where display_name IS NULL
 
--- Step 4: Stop writing to old column, drop it (migration 003)
+-- Step 4 (deploy app): Read from display_name (keep writing username for safe rollback)
+
+-- Step 5 (deploy app): Stop writing username and remove all code references
+
+-- Step 6 (migration 002): Drop old column
+SET lock_timeout = '5s';
 ALTER TABLE users DROP COLUMN username;
 ```
 
@@ -89,59 +94,55 @@ ALTER TABLE users DROP COLUMN username;
 -- Step 1: Remove all application references to the column
 -- Step 2: Deploy application without the column reference
 -- Step 3: Drop column in next migration
+SET lock_timeout = '5s';
 ALTER TABLE orders DROP COLUMN legacy_status;
-
--- For Django: use SeparateDatabaseAndState to remove from model
--- without generating DROP COLUMN (then drop in next migration)
+-- (If using an ORM like Django, separate model-state removal from the DROP COLUMN migration.)
 ```
 
-### Large Data Migrations
+### Large Data Backfills (Run Outside a Single Migration Transaction)
+
+Do **not** use `COMMIT;` inside a migration tool's transaction block (fails with `invalid transaction termination`), and do **not** combine `FOR UPDATE SKIP LOCKED` with `EXIT WHEN rows_updated = 0` (exits early if remaining rows are transiently locked). Drive batches by keyset cursor from a script or worker:
 
 ```sql
--- BAD: Updates all rows in one transaction (locks table)
-UPDATE users SET normalized_email = LOWER(email);
-
--- GOOD: Batch update with progress
-DO $$
-DECLARE
-  batch_size INT := 10000;
-  rows_updated INT;
-BEGIN
-  LOOP
-    UPDATE users
-    SET normalized_email = LOWER(email)
-    WHERE id IN (
-      SELECT id FROM users
-      WHERE normalized_email IS NULL
-      LIMIT batch_size
-      FOR UPDATE SKIP LOCKED
-    );
-    GET DIAGNOSTICS rows_updated = ROW_COUNT;
-    RAISE NOTICE 'Updated % rows', rows_updated;
-    EXIT WHEN rows_updated = 0;
-    COMMIT;
-  END LOOP;
-END $$;
+-- Execute repeatedly from a script/job (each batch is its own transaction),
+-- advancing $1 to the returned max_id until no rows have id > $1:
+WITH batch AS (
+  SELECT id
+  FROM users
+  WHERE id > $1
+  ORDER BY id
+  LIMIT 5000
+),
+updated AS (
+  UPDATE users u
+  SET normalized_email = LOWER(u.email)
+  FROM batch b
+  WHERE u.id = b.id AND u.normalized_email IS NULL
+  RETURNING u.id
+)
+SELECT COALESCE((SELECT max(id) FROM batch), 0) AS next_cursor,
+       (SELECT count(*) FROM batch) AS scanned,
+       (SELECT count(*) FROM updated) AS updated_count;
 ```
 
 ## sqlc (Go)
 
 sqlc generates type-safe Go code from SQL. Schema changes use plain SQL migration files.
 
-### Project Structure
+### Project Structure (`goose` single-file format)
 
 ```
 db/
 ├── migrations/
-│   ├── 001_create_users.up.sql
-│   ├── 001_create_users.down.sql
-│   ├── 002_add_user_avatar.up.sql
-│   └── 002_add_user_avatar.down.sql
+│   ├── 001_create_users.sql
+│   └── 002_add_user_avatar.sql
 ├── queries/
 │   ├── users.sql
 │   └── markets.sql
 └── sqlc.yaml
 ```
+
+*(If using `golang-migrate` instead, split into `001_create_users.up.sql` / `.down.sql` without `-- +goose` annotations, and run `migrate` — never point `goose` at `.up.sql`/`.down.sql` files.)*
 
 ### sqlc Configuration
 
@@ -161,29 +162,32 @@ sql:
         emit_empty_slices: true
 ```
 
-### Migration Files
+### Migration Files (`goose`)
 
 ```sql
--- db/migrations/001_create_users.up.sql
+-- db/migrations/001_create_users.sql
+-- +goose Up
 CREATE TABLE users (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    email TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL UNIQUE,   -- UNIQUE already creates a B-tree index; do not add a duplicate
     name TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX idx_users_email ON users (email);
 
--- db/migrations/001_create_users.down.sql
+-- +goose Down
 DROP TABLE IF EXISTS users;
 ```
 
 ```sql
--- db/migrations/002_add_user_avatar.up.sql
+-- db/migrations/002_add_user_avatar.sql
+-- +goose NO TRANSACTION
+-- +goose Up
+SET lock_timeout = '5s';
 ALTER TABLE users ADD COLUMN avatar_url TEXT;
 CREATE INDEX CONCURRENTLY idx_users_avatar ON users (avatar_url) WHERE avatar_url IS NOT NULL;
 
--- db/migrations/002_add_user_avatar.down.sql
-DROP INDEX IF EXISTS idx_users_avatar;
+-- +goose Down
+DROP INDEX CONCURRENTLY IF EXISTS idx_users_avatar;
 ALTER TABLE users DROP COLUMN IF EXISTS avatar_url;
 ```
 
@@ -217,15 +221,18 @@ sqlc generate
 # Verify queries without generating (CI)
 sqlc vet
 
-# Apply migrations (use goose, atlas, or manual psql)
+# Apply migrations with goose
 goose -dir db/migrations postgres "$DATABASE_URL" up
-# or: psql "$DATABASE_URL" -f db/migrations/002_add_user_avatar.up.sql
 ```
 
 ### Using Generated Code
 
 ```go
-pool, _ := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+if err != nil {
+    return fmt.Errorf("connect db: %w", err)
+}
+defer pool.Close()
 queries := db.New(pool)
 
 // Type-safe, no manual scanning

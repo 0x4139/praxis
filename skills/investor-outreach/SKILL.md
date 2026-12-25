@@ -1,7 +1,6 @@
 ---
 name: investor-outreach
-description: Draft cold emails, warm intro blurbs, follow-ups, update emails, and investor communications for fundraising. Use when the user wants outreach to angels, VCs, strategic investors, or accelerators and needs concise, personalized, investor-facing messaging.
-
+description: Draft cold emails, warm intro blurbs, follow-ups, and update emails for fundraising with angels, VCs, or accelerators. Concise, personalized messages grounded in real investor research and verified proof points.
 ---
 
 # Investor Outreach
@@ -20,8 +19,8 @@ Write investor communication that is short, personalized, and easy to act on.
 
 1. Personalize every outbound message.
 2. Keep the ask low-friction.
-3. Use proof, not adjectives.
-4. Stay concise.
+3. Use verified proof, not adjectives — never invent traction, customer logos, or metrics (`fundraising/facts.md` is the source of truth).
+4. Word caps: cold emails `<= 125` words, warm intro blurbs `< 100` words, follow-ups `<= 60` words.
 5. Never send generic copy that could go to any investor.
 
 ## Cold Email Structure
@@ -40,7 +39,7 @@ Reference one or more of:
 - a mutual connection
 - a clear market or product fit with the investor's focus
 
-If that context is missing, ask for it or state that the draft is a template awaiting personalization.
+If that context is missing, run `market-research` (Investor / Fund Diligence) first when web tools are available; otherwise ask the user or mark the draft as a template awaiting personalization.
 
 ## Follow-Up Cadence
 
@@ -73,10 +72,13 @@ Before delivering:
 - the ask is explicit
 - there is no fluff or begging language
 - the proof point is concrete
-- word count stays tight
+- word count meets caps (`<= 125w` cold email, `< 100w` warm intro blurb, `<= 60w` follow-up)
+- run `unslop` (embedded mode) over the final message and return only the final text
 
 ## Related Skills
 
+- `investor-memo` — Full investment memo to link or attach after interest
 - `go-to-market` — GTM strategy from problem statement to launch plan
-- `investor-materials` — Pitch decks, memos, financial models
+- `investor-materials` — Pitch decks, one-pagers, and `fundraising/facts.md`
 - `market-research` — Fund diligence, competitive analysis
+- `unslop` — Final pass that strips AI tells without losing facts

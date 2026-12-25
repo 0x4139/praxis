@@ -35,16 +35,16 @@ A path with a step you could not locate is not a path. Mark that violation `UNPR
 
 ## Preferred evidence, in order
 
-1. **A failing test you wrote.** The strongest and often the cheapest: drive the machine into the state and assert the violated invariant. One test beats a page of reasoning, and it becomes the regression test in `migrate.md`.
+1. **A traced code path, as above.** Default read-only evidence. Say that it is static; a path that *can* execute is not a path you observed executing.
 2. **A reproduction the user confirms.** Steps in the running app.
-3. **A log, trace, or database row showing the state already happened in production.** For persisted machines this is decisive — `select status, count(*)` against the invariant finds states nobody designed.
-4. **A traced code path, as above.** Static reading. Say that it is static; a path that *can* execute is not a path you observed executing.
+3. **A log, trace, or read-only database row showing the state already happened in production.** For persisted machines, `select status, count(*)` against the invariant finds states nobody designed — confirm a read-only DB connection with the user before querying.
+4. **A failing test (opt-in only).** Writing a test file modifies the repo, so ask before adding one during `reach` (otherwise save test creation for `migrate.md`). When approved, one failing test beats a page of reasoning and becomes the regression test in `migrate.md`.
 
 Do not escalate past what the violation is worth. A `MISSING` timeout edge on an async flow needs no test — the absence of any timer in the file is the evidence, and the consequence is self-evident.
 
 ## Check the invariants against reality
 
-For persisted machines, query. The invariant "never `processing` with no heartbeat for 10 minutes" is either already violated in the table or it is not, and that answer is one query away. Rows that violate an invariant are the highest-grade evidence in this skill, because they are not a prediction.
+For persisted machines, ask the user before running any query and use a read-only connection or role. The invariant "never `processing` with no heartbeat for 10 minutes" is either already violated in the table or it is not, and that answer is one query away. Rows that violate an invariant are the highest-grade evidence in this skill, because they are not a prediction.
 
 Count them. "Reachable" and "reached 1,840 times last month" lead to different verdicts.
 

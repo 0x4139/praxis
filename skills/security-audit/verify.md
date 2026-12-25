@@ -6,7 +6,7 @@ Entered directly in adjudicate mode, with a user-supplied claim as the single ca
 
 ## The Panel
 
-Three voters per candidate, dispatched fresh and in parallel. Each is handed the candidate file, the target, and one **refutation lens**. None of them sees the hunter's reasoning beyond the claim itself, and none sees another voter's conclusion — a panel whose members can read each other is one voter with three votes.
+Three voters per candidate, dispatched fresh and in parallel. Before dispatch, the lead writes a stripped claim brief (`briefs/C*.md`) containing only the alleged source `file:line`, sink `file:line`, CWE, quoted sink line, and claimed consequence — omitting the hunter's `severity`, `confidence`, `Why nothing stops it`, and persuasive prose. Each voter receives `briefs/C*.md`, the target, and one **refutation lens**. Voters **must never read `candidates/` or `votes/`** — a panel whose members read the hunter's rationale or each other's votes is one voter with three votes.
 
 | Lens | The question it pursues |
 |------|------------------------|
@@ -28,7 +28,7 @@ Before reading anything, each voter restates the finding in its own words: the s
 
 **But do not invent a defense to kill it.** Refute only with a mitigation that was located and read. A comment claiming safety is not a mitigation. "The framework probably escapes this" is not a mitigation — go and read whether it does. Killing a real vulnerability with an imagined defense is the same failure as inventing one, pointed the other way.
 
-**Judge the candidate as written.** A different, real bug nearby does not make this one true. Where the reported line is wrong but the described vulnerability is real elsewhere, say exactly that — the reasoning is what the lead reads, and a re-anchored finding is salvage rather than a rejection.
+**Judge the candidate as written.** A different, real bug nearby does not make this one true. Where the reported line is wrong but the described vulnerability is real elsewhere, vote `false-positive` on the mis-anchored claim and note the exact `re_anchor: <file:line>` in the vote body — the lead may open a fresh candidate id at the corrected line and send it through its own clean panel rather than silently salvaging a mis-anchored vote.
 
 **Read the cited evidence against the file.** It is the reporter's exhibit, not proof; lines move and quotes get taken out of context.
 
@@ -88,11 +88,11 @@ Arithmetic, performed by the lead over the vote files. The lead does not hunt an
 7. **Deduplicate** on sink line plus CWE, keeping the maximum severity across reporters and listing every hunter that raised it.
 8. **Order** by severity descending, then confidence descending. Assign final ids `F1…Fn` after sorting, so the numbering matches the reading order.
 
-A candidate upgraded in severity by its panel gets one more voter before the upgrade stands. Upgrades are where optimism re-enters.
+The panel never raises severity above the hunter's rating; if a voter finds materially higher impact than claimed, record it as a note for the lead to confirm via a separate candidate.
 
 ## Hardening Notes
 
-Real observations that are not vulnerabilities — a missing header, a broad permission with no demonstrated path, an absent defense-in-depth layer. They are kept and reported in their own section, and **they are never promoted into findings**. The distinction is the whole point of having the category.
+Real observations that are not vulnerabilities — a missing header, a broad permission with no demonstrated path, an absent defense-in-depth layer. Append them to `notes/hardening.md` (with `file:line` and one line explaining the gap). They are reported in their own section of `REPORT.md`, and **never promoted into findings**. The distinction is the whole point of having the category.
 
 ## Exit
 

@@ -1,6 +1,6 @@
 ---
 name: social-content
-description: Create platform-native social media content for X, LinkedIn, TikTok, YouTube, and newsletters. Handles original posts, threads, repurposed content from long-form assets, and multi-platform campaigns. Use when the user wants social posts, threads, video scripts, or content adapted across platforms.
+description: Create platform-native social posts, threads, short-form social video scripts (TikTok/Reels/Shorts), YouTube metadata, and newsletter promos, plus repurposing from long-form assets. Skip full newsletters and product explainer films.
 ---
 
 # Social Content
@@ -44,13 +44,12 @@ Write social content that reads native to each platform, not cross-posted slop.
 - End with a summary post and CTA
 - 5-12 posts is the sweet spot
 
-**Hook patterns that work:**
+**Hook patterns that work (claim-first, no em-dash run-ups or engagement bait):**
 ```
-[Surprising result] — here's how:
-I [did X] and [unexpected outcome].
-Most people think [common belief]. They're wrong.
+I [did X]. Result: [specific number/outcome].
+[Concrete mistake] cost us [specific loss]. Here is the fix.
 [Specific number] lessons from [specific experience]:
-Stop [common mistake]. Do this instead:
+[Claim with a concrete number or artifact], and why it worked.
 ```
 
 ### LinkedIn
@@ -70,7 +69,7 @@ Stop [common mistake]. Do this instead:
 
 ### TikTok / Reels / Shorts
 
-**Constraints:** 60-90 seconds optimal. Script to visuals.
+**Constraints:** 30–60 seconds (fits YouTube Shorts `< 60s`; TikTok/Reels can run longer when a demo earns it). Script to visuals.
 
 **Structure:**
 ```
@@ -164,16 +163,19 @@ Delete and rewrite any of these:
 ## Quality Gate
 
 Before delivering:
-- Hook would stop YOUR scroll — be honest
+- Hook states a specific claim, number, or tension in `<= 12` words
 - Post reads native to its platform (length, tone, format)
 - One clear idea per post, not three crammed together
-- Specifics over adjectives (numbers, names, outcomes)
+- Specifics over adjectives (numbers, names, outcomes) — never invent metrics or quotes
 - CTA is low-friction and matches the platform
 - No banned patterns
 - If repurposed: each platform variant is distinct
+- Run the `unslop` skill (embedded mode) over the final copy and return only the final text
 
 ## Related Skills
 
 - `article-writing` — Long-form blog posts, newsletters, and guides
+- `product-explainer-video` — Full 30–90s storyboarded product explainer videos
+- `unslop` — Final pass that strips AI tells without losing facts
 - `investor-outreach` — Investor-facing communications
 - `market-research` — Research to inform content angles

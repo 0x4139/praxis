@@ -98,4 +98,3 @@ For full React code examples, see `react-patterns.md`.
 
 - `design-system` — Design tokens, visual audit
 - `typescript-standards` — TS naming and linting
-- `slides` — HTML presentation generation

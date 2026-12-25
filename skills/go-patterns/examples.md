@@ -104,32 +104,53 @@ func HandleError(err error) {
 ## Worker Pool
 
 ```go
-func WorkerPool(jobs <-chan Job, results chan<- Result, numWorkers int) {
+// Caller owns results and closes it only if this function owns the send lifecycle.
+// Here we return a new results channel and close it internally when workers finish.
+func WorkerPool(ctx context.Context, jobs <-chan Job, numWorkers int) <-chan Result {
+    results := make(chan Result)
     var wg sync.WaitGroup
 
     for i := 0; i < numWorkers; i++ {
         wg.Add(1)
         go func() {
             defer wg.Done()
-            for job := range jobs {
-                results <- process(job)
+            for {
+                select {
+                case <-ctx.Done():
+                    return
+                case job, ok := <-jobs:
+                    if !ok {
+                        return
+                    }
+                    select {
+                    case results <- process(ctx, job):
+                    case <-ctx.Done():
+                        return
+                    }
+                }
             }
         }()
     }
 
-    wg.Wait()
-    close(results)
+    go func() {
+        wg.Wait()
+        close(results)
+    }()
+
+    return results
 }
 ```
 
 ## Context for Cancellation and Timeouts
 
 ```go
+const maxResponseBytes = 4 << 20 // 4 MiB
+
 func FetchWithTimeout(ctx context.Context, url string) ([]byte, error) {
     ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
     defer cancel()
 
-    req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+    req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
     if err != nil {
         return nil, fmt.Errorf("create request: %w", err)
     }
@@ -140,28 +161,38 @@ func FetchWithTimeout(ctx context.Context, url string) ([]byte, error) {
     }
     defer resp.Body.Close()
 
-    return io.ReadAll(resp.Body)
+    if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+        return nil, fmt.Errorf("fetch %s: unexpected status %d", url, resp.StatusCode)
+    }
+
+    body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+    if err != nil {
+        return nil, fmt.Errorf("read body %s: %w", url, err)
+    }
+    return body, nil
 }
 ```
 
 ## Graceful Shutdown
 
 ```go
-func GracefulShutdown(server *http.Server) {
-    quit := make(chan os.Signal, 1)
-    signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+// Return errors to main instead of calling log.Fatalf (which skips deferred cleanup).
+func GracefulShutdown(ctx context.Context, server *http.Server) error {
+    sigCtx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
+    defer stop()
 
-    <-quit
-    log.Println("Shutting down server...")
+    <-sigCtx.Done()
+    slog.Info("shutting down server")
 
-    ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+    shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
     defer cancel()
 
-    if err := server.Shutdown(ctx); err != nil {
-        log.Fatalf("Server forced to shutdown: %v", err)
+    if err := server.Shutdown(shutdownCtx); err != nil {
+        return fmt.Errorf("server shutdown: %w", err)
     }
 
-    log.Println("Server exited")
+    slog.Info("server exited")
+    return nil
 }
 ```
 
@@ -175,7 +206,6 @@ func FetchAll(ctx context.Context, urls []string) ([][]byte, error) {
     results := make([][]byte, len(urls))
 
     for i, url := range urls {
-        i, url := i, url
         g.Go(func() error {
             data, err := FetchWithTimeout(ctx, url)
             if err != nil {
@@ -195,19 +225,20 @@ func FetchAll(ctx context.Context, urls []string) ([][]byte, error) {
 
 ## Avoiding Goroutine Leaks
 
+Prefer synchronous functions returning `([]byte, error)` and let callers opt into concurrency. When you must return a channel, pass `ctx` into the blocking call and always `defer close(ch)` so callers never deadlock:
+
 ```go
-// Good: Properly handles cancellation
-func safeFetch(ctx context.Context, url string) <-chan []byte {
-    ch := make(chan []byte, 1) // Buffered channel
+type FetchResult struct {
+    Data []byte
+    Err  error
+}
+
+func safeFetch(ctx context.Context, url string) <-chan FetchResult {
+    ch := make(chan FetchResult, 1)
     go func() {
-        data, err := fetch(url)
-        if err != nil {
-            return
-        }
-        select {
-        case ch <- data:
-        case <-ctx.Done():
-        }
+        defer close(ch)
+        data, err := FetchWithTimeout(ctx, url)
+        ch <- FetchResult{Data: data, Err: err}
     }()
     return ch
 }
@@ -296,17 +327,24 @@ func processItems(items []Item) []Result {
 ## sync.Pool for Frequent Allocations
 
 ```go
+const maxPooledBufCap = 64 << 10 // 64 KiB — avoid pinning huge buffers
+
 var bufferPool = sync.Pool{
-    New: func() interface{} {
+    New: func() any {
         return new(bytes.Buffer)
     },
 }
 
 func ProcessRequest(data []byte) []byte {
-    buf := bufferPool.Get().(*bytes.Buffer)
+    buf, ok := bufferPool.Get().(*bytes.Buffer)
+    if !ok {
+        buf = new(bytes.Buffer)
+    }
     defer func() {
-        buf.Reset()
-        bufferPool.Put(buf)
+        if buf.Cap() <= maxPooledBufCap {
+            buf.Reset()
+            bufferPool.Put(buf)
+        }
     }()
 
     buf.Write(data)

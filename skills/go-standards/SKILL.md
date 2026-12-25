@@ -1,6 +1,6 @@
 ---
 name: go-standards
-description: Go coding conventions covering naming, formatting, project structure, and linting configuration. Use as reference when writing or reviewing Go code.
+description: Go formatting, naming, project layout, and golangci-lint v2 configuration. Use when setting up Go repos, linting, or checking naming/structure conventions (see go-patterns for idioms and concurrency).
 user-invocable: false
 ---
 
@@ -56,7 +56,7 @@ Naming conventions, formatting rules, and linting configuration for Go projects.
       "context"
       "fmt"
 
-      "github.com/lib/pq"
+      "github.com/jackc/pgx/v5/pgxpool"
       "golang.org/x/sync/errgroup"
 
       "myproject/internal/service"
@@ -87,31 +87,33 @@ testdata/      # Test fixtures
 
 ## Linting Configuration
 
-### Recommended `.golangci.yml`
+### Recommended `.golangci.yml` (`golangci-lint` v2)
 
 ```yaml
+version: "2"
+
 linters:
   enable:
     - errcheck
-    - gosimple
     - govet
     - ineffassign
-    - staticcheck
+    - staticcheck   # includes v1 gosimple checks
     - unused
-    - gofmt
-    - goimports
     - misspell
     - unconvert
     - unparam
+  settings:
+    errcheck:
+      check-type-assertions: true
+    govet:
+      disable:
+        - fieldalignment
+        - shadow
 
-linters-settings:
-  errcheck:
-    check-type-assertions: true
-  govet:
-    enable-all: true
-
-issues:
-  exclude-use-default: false
+formatters:
+  enable:
+    - gofmt
+    - goimports
 ```
 
 ### Essential Commands

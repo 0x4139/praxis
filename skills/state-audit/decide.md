@@ -15,9 +15,10 @@ Read `verdicts.md` for the rubric, the tiebreak, and the tool ladder. This file 
 `delete` is the verdict most finders never reach, and it applies more often than `model`:
 
 - The state is **derivable** from other data. Remove the flag and compute it. Multiple writers to a derived value is the original defect; a machine around it is a bandage.
-- The flags are **independent attributes**, not alternative modes. `isAdmin`, `isGrounded`, `hasAvatar` have no transition rules. A plain record is correct and a machine is a downgrade.
 - The state is **unreachable** and should stay that way. Delete the branch that handles it rather than modelling a mode nobody enters.
-- The machine is a **duplicate** of one the server, framework, or query library already owns. Two sources of truth for one mode is worse than either alone.
+- The machine is a **duplicate** of one the server, framework, or query library already owns. Remove the local shadow copy rather than maintaining two sources of truth.
+
+Independent attributes (`isAdmin`, `isGrounded`, `hasAvatar`) are **not** `delete` candidates — keep them as plain record fields and classify them as `tolerate` (not a machine), matching `verdicts.md`.
 
 ## Score before deciding
 
@@ -34,7 +35,9 @@ Then the trade, in one sentence, when one of the three loses. The ordering is **
 A machine earns `model` when both hold:
 
 1. `reach.md` confirmed at least one reachable violation with a real consequence, **or** the machine has a `MISSING` edge on a flow a user waits in.
-2. The cost of modelling is proportionate: the file is already being changed, or the consequence is money, data, or auth.
+2. The cost of modelling is proportionate: the consequence is a user-facing dead end or confirmed bug, touches money/data/auth, or the file is already being changed.
+
+(A confirmed UX dead end earns `model` even in a file nobody planned to touch — honoring `UX > DX > AX`.)
 
 Otherwise `tolerate`, unless one of the `delete` conditions applies — check `delete` first, always, because it dominates `model` when it fits.
 
