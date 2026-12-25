@@ -83,7 +83,7 @@ Define the tool surface per role.
 Unmanaged tool output is the largest token leak in long loops. Distinguish what your runtime supports:
 
 - **Custom harness loops** (Python/TS/Pi): replace outputs over ~10 KB with a path/handle plus excerpt once the consuming step completes.
-- **Claude Code harnesses**: built-in context management owns eviction — keep observations small at the source instead by writing verbose command/test output to a temp file and returning only exit status, summary counts, and failing lines (with the path to the raw log).
+- **Managed coding-agent harnesses** (Codex, Cursor, OpenCode, Gemini CLI, etc.): built-in context management owns eviction — keep observations small at the source instead by writing verbose command/test output to a temp file and returning only exit status, summary counts, and failing lines (with the path to the raw log).
 - **Never reduce silently:** a reduced observation states it was reduced and how to inspect the original.
 
 ### Step 6: Compaction Policy
@@ -91,7 +91,7 @@ Unmanaged tool output is the largest token leak in long loops. Distinguish what 
 Decide *when* context gets summarized and *what must survive* — before the harness runs, not when the window fills.
 
 - **Custom harness loops**: compact at natural boundaries only when projected savings beat compaction cost (frequent small compactions can hurt prompt-cache hit rates).
-- **Claude Code harnesses**: you cannot trigger cost-gated compaction directly; keep sessions bounded via subagents (one context per subtask) and persist state on disk (`spec/`, `plan/`, GitHub issues) so compaction or a fresh session loses nothing.
+- **Managed coding-agent harnesses**: you cannot trigger cost-gated compaction directly; keep sessions bounded via subagents (one context per subtask) and persist state on disk (`spec/`, `plan/`, GitHub issues) so compaction or a fresh session loses nothing.
 - List the invariants that survive every compaction: the goal, the verifier, current state, open failures.
 
 ### Step 7: Validation That Never Leaks
@@ -121,16 +121,16 @@ Write the spec to `spec/spec-architecture-<workflow>-harness.md` (unless the use
 7. **Failure playbook** (Step 8)
 8. **Cost target** — expected cost per verified outcome
 
-### Claude Code Mapping
+### Coding-Agent Harness Mapping
 
-When the harness will run on Claude Code, close the spec with a mapping table:
+When the harness runs on a coding agent (Codex, Cursor, OpenCode, Gemini CLI, etc.), close the spec with a mapping table:
 
-| Spec element | Claude Code construct |
-|--------------|----------------------|
-| Roles | Subagents (`agents/*.md`) or Agent tool dispatches |
-| Pipelines / swarms | Workflow scripts or parallel Agent calls |
-| Action gates | Permission settings and PreToolUse hooks |
-| Triggers | Hooks, slash commands, scheduled cloud agents, or cron + headless runs (`claude -p`) |
+| Spec element | Harness construct |
+|--------------|-------------------|
+| Roles | Subagents or parallel worker dispatches |
+| Pipelines / swarms | Workflow scripts or parallel worker calls |
+| Action gates | Permission settings, sandboxes, and pre-tool hooks |
+| Triggers | Hooks, slash commands, scheduled cloud runs, or cron + headless CLI runs |
 | Advisory behavior | Skills (`skills/*/SKILL.md`) |
 | Verifier (development checks) | Test commands, `make` targets, linters the loop may see and iterate against |
 | Held-out checks | External CI job or wrapper script that runs **after** the agent finishes on frozen output — never inside the loop |

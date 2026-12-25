@@ -2,55 +2,74 @@
 
 **Dev toolkit built through practice, not theory.**
 
-A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plugin with specialist agents and composable skills for taking a messy idea through planning, implementation, and review.
+36 composable Markdown skills for Codex, Cursor, OpenCode, Gemini CLI, and any Agent Skills-compatible coding agent.
 
-- **Small and explicit.** Every skill is a readable Markdown file you can open, question, and adapt.
-- **Composable.** Run a flow end to end, or grab one stage and ignore the rest.
-- **No hidden process.** Each workflow chains into readable stages with explicit inputs, outputs, and stopping points.
+- **Plain Markdown.** Every skill is a readable file you can inspect, question, and adapt.
+- **Composable.** Run a pipeline end to end, or pull one stage and skip the rest.
+- **No hidden process.** Zero background hooks, zero runtime dependencies, and no per-repo setup step.
 
-## Install (30 seconds)
-
-```bash
-claude plugin marketplace add 0x4139/praxis
-claude plugin install praxis@0x4139
-```
-
-Or for local development:
+## Install
 
 ```bash
-claude --plugin-dir /path/to/praxis
-```
+# Interactive (auto-detects installed agents)
+npx skills add 0x4139/praxis
 
-No per-repo setup step. Skills that touch GitHub discover your repo's labels, milestones, and issue types at run time instead of asking you to configure them up front.
+# Install all skills to specific agents (add -g for global install)
+npx skills add 0x4139/praxis --skill '*' -a codex -a cursor -a opencode -a gemini-cli
+
+# List and pick only the skills you want
+npx skills add 0x4139/praxis --list
+npx skills add 0x4139/praxis --skill distill --skill adversarial-review -a codex -a cursor -a opencode
+```
 
 <details>
-<summary><strong>Updating</strong></summary>
+<summary><strong>Updating &amp; local development</strong></summary>
 
 <br>
 
-Installed plugins auto-update in the background whenever `version` in `plugin.json` changes (every release bumps it). To update manually:
+Update installed skills:
 
 ```bash
-claude plugin marketplace update 0x4139   # refresh the marketplace catalog
-claude plugin update praxis@0x4139        # update the installed plugin
+npx skills update
 ```
 
-Run `/reload-plugins` inside Claude Code to activate the update in the current session; new sessions pick it up automatically.
+Install from a local checkout:
+
+```bash
+npx skills add /path/to/praxis --skill '*' -a codex -a cursor -a opencode
+```
 
 </details>
 
-## Why These Skills Exist
+## Flows
 
-Four failure modes show up in almost every agent-assisted project. Each has a fix in this repo.
+Skills chain into end-to-end flows. Enter or leave at any phase:
 
-| | Failure mode | What it looks like | The fix |
-|---|---|---|---|
-| **1** | The agent built the wrong thing | You dump a half-formed idea, the agent fills every gap with its own assumptions, and three files later it turns out it never understood you. Worse, your "one idea" was four ideas glued together and it picked an arbitrary blend | [`distill`](./skills/distill/SKILL.md): a guided pipeline that surfaces open decisions before writing specs or code |
-| **2** | The work only exists in chat | Decisions made in conversation evaporate when the session ends. The next agent (or the next you) re-litigates everything, and "what are we building?" has a different answer every week | [`project-management`](./skills/project-management/SKILL.md): durable artifacts with traceable `REQ-`/`AC-` identifiers, specs in `spec/`, plans in `plan/`, and real GitHub issues |
-| **3** | The code drifts from your conventions | Agents write plausible code in *someone's* style, rarely yours. Every session reinvents error handling, naming, and test structure | Reference skills load automatically when the task fits; specialist agents can run autonomously or be called directly via `@praxis:<name>` |
-| **4** | The agent sandbagged or faked completion | Polite lies in summaries, silent fallbacks, disabled lint/type/security guards, skipped or assertionless tests, and undocumented capability downgrades | [`adversarial-review`](./skills/adversarial-review/SKILL.md): deterministic scanner, claim ledger, isolated review lenses with optional cross-family CLIs, and line-level code verification |
+```mermaid
+flowchart LR
+    A["① Shape<br/>ideation · distill"] --> B["② Plan<br/>project-management · blueprint"]
+    B --> C["③ Build<br/>execute · conventional-commits"]
+    C --> D["④ Audit<br/>adversarial-review · security-audit · state-audit · reverse-engineer"]
+    D -.->|"findings become work"| A
+```
 
-### The distill pipeline
+| Flow | Chain |
+|------|-------|
+| **Idea → shipped** | [`distill`](./skills/distill/SKILL.md): elicit → specify → slice → triage → execute, with **track** at any point |
+| **Spec → tracked execution** | [`project-management`](./skills/project-management/SKILL.md): spec → plan → issues, then [`conventional-commits`](./skills/conventional-commits/SKILL.md) while building |
+| **Multi-session work** | [`ideation`](./skills/ideation/SKILL.md) → [`distill`](./skills/distill/SKILL.md) → [`blueprint`](./skills/blueprint/SKILL.md) for cold-start step briefs in `plan/` |
+| **Code & agent integrity** | [`adversarial-review`](./skills/adversarial-review/SKILL.md): scope → scan → claim → panel → verify → verdict (hands off to [`security-audit`](./skills/security-audit/SKILL.md) or [`state-audit`](./skills/state-audit/SKILL.md)) |
+| **Security** | [`security-audit`](./skills/security-audit/SKILL.md): scope → model → hunt → verify → report (**prove** and **patch** on request) |
+| **Hidden state** | [`state-audit`](./skills/state-audit/SKILL.md): survey → chart → reach → decide (**migrate** on request, **register** always) |
+| **Reverse engineering** | [`reverse-engineer`](./skills/reverse-engineer/SKILL.md): frame → route → inventory → trace → record → close (hands off to [`security-audit`](./skills/security-audit/SKILL.md) for exploitability) |
+| **Fundraising** | [`market-research`](./skills/market-research/SKILL.md) → [`product-positioning`](./skills/product-positioning/SKILL.md) → [`go-to-market`](./skills/go-to-market/SKILL.md) → [`investor-memo`](./skills/investor-memo/SKILL.md) / [`investor-materials`](./skills/investor-materials/SKILL.md) (`fundraising/facts.md`) → [`investor-outreach`](./skills/investor-outreach/SKILL.md), polished with [`unslop`](./skills/unslop/SKILL.md) |
+| **Content** | [`article-writing`](./skills/article-writing/SKILL.md) or [`academic-writing`](./skills/academic-writing/SKILL.md) → [`social-content`](./skills/social-content/SKILL.md), each finishing with [`unslop`](./skills/unslop/SKILL.md) |
+| **Design & media** | [`product-explainer-video`](./skills/product-explainer-video/SKILL.md): position → script → storyboard → produce → variants; [`slides`](./skills/slides/SKILL.md) for decks; [`design-system`](./skills/design-system/SKILL.md) for tokens and WCAG audits |
+
+<details>
+<summary><strong>Inside the distill pipeline (elicit → ship)</strong></summary>
+
+<br>
 
 ```mermaid
 flowchart LR
@@ -63,186 +82,107 @@ flowchart LR
 
 Enter at any stage; arrive with a finished spec and it goes straight to slicing.
 
-| Stage | What it does for you |
-|-------|----------------------|
-| **elicit** | Interrogates the messy dump in frontier rounds. Splits "one idea" into the distinct ideas inside it, asks every currently-answerable question at once, and recommends an answer for each. Facts get looked up by subagents; only *decisions* come to you |
-| **specify** | Turns the conversation into a spec file. Synthesizes what you already settled instead of re-interviewing |
-| **slice** | Breaks the spec into vertical-slice tickets with native blocked-by edges, published in dependency order and grouped into milestones when phases emerge. Quizzes you on granularity before publishing anything |
-| **triage** | Sorts issues into `needs-triage` / `needs-info` / `ready-for-agent` / `ready-for-human` / `in-progress` / `wontfix`, verifying claims and writing agent briefs as it goes |
-| **execute** | Works tickets off the frontier (blockers all closed). Solo mode uses one epic worktree; parallel mode isolates one worktree and branch per ticket and swaps `ready-for-agent` to `in-progress` |
-| **track** | Standup, status, what's next, and what's blocked. Computed live from GitHub's dependency graph with strict precedence (`Done > Blocked > In progress > Next`) and no local state files |
+| Stage | What it does |
+|-------|--------------|
+| **elicit** | Frontier-round questioning. Splits tangled ideas, recommends an answer per question, and looks up repo facts via subagents so only *decisions* come to you |
+| **specify** | Synthesizes settled decisions into a spec file without re-interviewing |
+| **slice** | Breaks the spec into vertical-slice tickets with native blocked-by edges and optional milestones |
+| **triage** | Sorts issues into `needs-triage` / `needs-info` / `ready-for-agent` / `ready-for-human` / `in-progress` / `wontfix` with verified agent briefs |
+| **execute** | Works frontier tickets off GitHub: one epic worktree in solo mode, or one isolated worktree and branch per ticket in parallel mode |
+| **track** | Live standup, frontier, and blockers from GitHub's dependency graph (`Done > Blocked > In progress > Next`), with no local state files |
 
-## The Flows
+</details>
 
-Skills compose into chains. The engineering spine runs left to right, and you can enter or leave at any phase:
+## Skills
 
-```mermaid
-flowchart LR
-    A["① Shape<br/>ideation · distill"] --> B["② Plan<br/>project-management · blueprint"]
-    B --> C["③ Build<br/>execute · conventional-commits"]
-    C --> D["④ Audit<br/>adversarial-review · security-audit · state-audit · reverse-engineer"]
-    D -.->|"findings become work"| A
-```
+- **Workflow skills (23):** user- or agent-invoked pipelines and interactive tools.
+- **Reference skills (13):** loaded automatically when the task matches to hold coding conventions.
 
-| Flow | Chain |
-|------|-------|
-| **Idea → shipped** | [`distill`](./skills/distill/SKILL.md): elicit → specify → slice → triage → execute, with **track** answering status at any point |
-| **Spec → tracked execution** | [`project-management`](./skills/project-management/SKILL.md): spec → plan → issues, then [`conventional-commits`](./skills/conventional-commits/SKILL.md) while you build |
-| **Huge or multi-session work** | [`ideation`](./skills/ideation/SKILL.md) to diverge → [`distill`](./skills/distill/SKILL.md) to converge → [`blueprint`](./skills/blueprint/SKILL.md) for cold-start step briefs in `plan/` |
-| **Code & agent integrity** | [`adversarial-review`](./skills/adversarial-review/SKILL.md): scope → scan → claim → panel → verify → verdict. Hands off to [`security-audit`](./skills/security-audit/SKILL.md) for exploitability, [`state-audit`](./skills/state-audit/SKILL.md) for implicit state machines, or [`debug`](./agents/debug.md) / [`tdd`](./agents/tdd.md) for fixes and real tests |
-| **Security** | [`security-audit`](./skills/security-audit/SKILL.md): scope → model → hunt → verify → report, with **prove** and **patch** on request. The [`security`](./agents/security.md) agent is the fast pass in between audits |
-| **Hidden state** | [`state-audit`](./skills/state-audit/SKILL.md): survey → chart → reach → decide, with **migrate** on request and **register** always. Hands off to [`blueprint`](./skills/blueprint/SKILL.md) when more machines need modelling than one session carries, or defers to [`debug`](./agents/debug.md) when there is one symptom to chase |
-| **Something you didn't build** | [`reverse-engineer`](./skills/reverse-engineer/SKILL.md): frame → route → inventory → trace → record → close. Hands off to [`documentation`](./agents/documentation.md) for codemaps, or [`security-audit`](./skills/security-audit/SKILL.md) when the question turns to exploitability |
-| **Fundraising** | [`market-research`](./skills/market-research/SKILL.md) → [`product-positioning`](./skills/product-positioning/SKILL.md) → [`go-to-market`](./skills/go-to-market/SKILL.md) → [`investor-memo`](./skills/investor-memo/SKILL.md) / [`investor-materials`](./skills/investor-materials/SKILL.md) (shared `fundraising/facts.md`) → [`investor-outreach`](./skills/investor-outreach/SKILL.md), polished with [`unslop`](./skills/unslop/SKILL.md) |
-| **Content** | [`article-writing`](./skills/article-writing/SKILL.md) or [`academic-writing`](./skills/academic-writing/SKILL.md) → [`social-content`](./skills/social-content/SKILL.md) to repurpose, each running [`unslop`](./skills/unslop/SKILL.md) as the final pass |
-| **Design & media** | [`product-explainer-video`](./skills/product-explainer-video/SKILL.md): position → script → storyboard → produce → variants. [`slides`](./skills/slides/SKILL.md) for presentations; [`design-system`](./skills/design-system/SKILL.md) for tokens, visual audits, and slop checks |
-
-## Reference
-
-Everything splits on one axis: **who invokes it.**
-
-| Kind | Who invokes it | How | Its job |
-|------|----------------|-----|---------|
-| **cmd** | You, or the agent when the task fits | `/praxis:<skill-name>` | Orchestrate multi-stage pipelines and interactive tools that produce artifacts |
-| **ref** | Agents, automatically | Loaded when the task is relevant | Hold conventions and patterns |
-| **agent** | Dispatched autonomously or called directly | `@praxis:<agent-name>` | Specialist workers for review, debugging, TDD, planning, infra, docs, and writing |
-
-### Workflow Skills (cmd)
-
-Call as `/praxis:<name>`.
+### Workflow Skills (23)
 
 **Engineering & planning**
 
-| Skill | What it does for you |
-|-------|----------------------|
-| [`distill`](./skills/distill/SKILL.md) | Idea dump → elicit → specify → slice → triage → execute → track (see above) |
-| [`project-management`](./skills/project-management/SKILL.md) | Formal `REQ-`/`AC-` specs, single-session phased plans, and GitHub issues with sub-issues, dependencies, and milestones |
-| [`blueprint`](./skills/blueprint/SKILL.md) | Multi-session, multi-PR construction plans in `plan/` with cold-start step briefs, dependency waves, adversarial review, and a change log |
-| [`ideation`](./skills/ideation/SKILL.md) | Parallel divergent ideation with isolated subagents under distinct cognitive frames, followed by clustering, trap flagging, and a shortlist |
-| [`harness-design`](./skills/harness-design/SKILL.md) | Specs for recurring agent workflows covering roles, context boundaries, tool gates, observation handling, validation isolation, and recovery |
-| [`adhd`](./skills/adhd/SKILL.md) | ADHD-friendly output mode: action first, bounded steps, restated state, concrete time estimates, runnable wins |
+| Skill | Summary |
+|-------|---------|
+| [`distill`](./skills/distill/SKILL.md) | Idea dump → elicit → specify → slice → triage → execute → track |
+| [`project-management`](./skills/project-management/SKILL.md) | Formal `REQ-`/`AC-` specs, single-session phased plans, and GitHub issue operations |
+| [`blueprint`](./skills/blueprint/SKILL.md) | Multi-session, multi-PR plans in `plan/` with cold-start briefs, waves, and review |
+| [`ideation`](./skills/ideation/SKILL.md) | Parallel isolated subagents under distinct frames, clustered into a shortlist |
+| [`harness-design`](./skills/harness-design/SKILL.md) | Specs for recurring agent workflows, context boundaries, validation isolation, and recovery |
+| [`adhd`](./skills/adhd/SKILL.md) | Action-first output mode with bounded steps, restated state, and concrete estimates |
 
 **Audit & analysis**
 
-| Skill | What it does for you |
-|-------|----------------------|
-| [`adversarial-review`](./skills/adversarial-review/SKILL.md) | Catches sandbagging, polite lies, silent fallbacks, disabled guards, test theatre, sharp edges, and regressions via scanner, claim ledger, orthogonal lenses, optional cross-family CLIs, and verification |
-| [`security-audit`](./skills/security-audit/SKILL.md) | Adversarial security audit where hunters generate candidates, a blinded panel tries to refute them, a final critic checks the report, and only survivors land |
-| [`state-audit`](./skills/state-audit/SKILL.md) | Finds implicit state machines, proves which invalid states are reachable, decides to model/tolerate/delete, and migrates without conflating refactor with fix |
-| [`reverse-engineer`](./skills/reverse-engineer/SKILL.md) | Analyzes shipped artifacts (binaries, app bundles, APKs, Electron/asar, firmware, WASM, captures) and labels every claim `Observed`, `Inferred`, or `Unknown` |
+| Skill | Summary |
+|-------|---------|
+| [`adversarial-review`](./skills/adversarial-review/SKILL.md) | Sandbagging, polite lies, silent fallbacks, test theatre, and regressions via scanner + panel |
+| [`security-audit`](./skills/security-audit/SKILL.md) | Multi-agent security audit with blinded refutation panel and final critic |
+| [`state-audit`](./skills/state-audit/SKILL.md) | Implicit state machine sweep, reachability proof, model/tolerate/delete, safe migration |
+| [`reverse-engineer`](./skills/reverse-engineer/SKILL.md) | Shipped artifact analysis labelling claims `Observed`, `Inferred`, or `Unknown` |
 
 **Writing, design & media**
 
-| Skill | What it does for you |
-|-------|----------------------|
-| [`article-writing`](./skills/article-writing/SKILL.md) | Blog posts, essays, guides, tutorials, and newsletters in a voice derived from your examples |
-| [`academic-writing`](./skills/academic-writing/SKILL.md) | Research paper sections, paragraph flow, claim-evidence mapping, and capped reviewer self-review |
-| [`social-content`](./skills/social-content/SKILL.md) | Platform-native posts for X, LinkedIn, TikTok, YouTube metadata, and newsletter promos, repurposed from long-form |
-| [`unslop`](./skills/unslop/SKILL.md) | Strips AI tells from prose (staging, triads, dashes, inflation, bold-label lists, chat residue) while keeping every fact |
-| [`product-explainer-video`](./skills/product-explainer-video/SKILL.md) | 30–90s explainer: position → script → storyboard → produce (HTML/Remotion) → social variants |
-| [`slides`](./skills/slides/SKILL.md) | Zero-dependency HTML presentations from scratch or PPT/PPTX conversion with visual style exploration |
-| [`design-system`](./skills/design-system/SKILL.md) | Design token sets, WCAG AA visual audits (browser or static fallback), and AI visual-slop detection |
+| Skill | Summary |
+|-------|---------|
+| [`article-writing`](./skills/article-writing/SKILL.md) | Blog posts, essays, guides, tutorials, and newsletters matching supplied voice examples |
+| [`academic-writing`](./skills/academic-writing/SKILL.md) | Paper sections, claim-evidence mapping, paragraph flow, and capped reviewer self-review |
+| [`social-content`](./skills/social-content/SKILL.md) | Platform-native X, LinkedIn, TikTok, YouTube metadata, and newsletter promos |
+| [`unslop`](./skills/unslop/SKILL.md) | Strips AI tells from prose while preserving facts and voice |
+| [`product-explainer-video`](./skills/product-explainer-video/SKILL.md) | 30–90s explainer videos: position, script, storyboard, HTML/Remotion, social variants |
+| [`slides`](./skills/slides/SKILL.md) | Zero-dependency HTML decks from scratch or PPT/PPTX conversion |
+| [`design-system`](./skills/design-system/SKILL.md) | Design tokens, WCAG AA audits (browser or static), and AI visual-slop detection |
 
 **Business & fundraising**
 
-| Skill | What it does for you |
-|-------|----------------------|
-| [`market-research`](./skills/market-research/SKILL.md) | Competitive analysis, TAM/SAM/SOM sizing, and fund diligence with fetched or user-supplied source attribution |
-| [`product-positioning`](./skills/product-positioning/SKILL.md) | Differentiation diagnosis and one concrete positioning move (Purple Cow) |
-| [`go-to-market`](./skills/go-to-market/SKILL.md) | GTM strategy from problem statement to launch plan with anti-fabrication guardrails |
-| [`investor-memo`](./skills/investor-memo/SKILL.md) | Investment memos in founder-facing and VC-internal formats, aligned with `fundraising/facts.md` |
-| [`investor-materials`](./skills/investor-materials/SKILL.md) | Pitch decks, one-pagers, accelerator applications, and financial models synced to `fundraising/facts.md` |
-| [`investor-outreach`](./skills/investor-outreach/SKILL.md) | Cold emails, warm intro blurbs, follow-ups, and update emails with tight word caps |
+| Skill | Summary |
+|-------|---------|
+| [`market-research`](./skills/market-research/SKILL.md) | Competitive analysis, TAM/SAM/SOM, and fund diligence with source attribution |
+| [`product-positioning`](./skills/product-positioning/SKILL.md) | Differentiation diagnosis and one concrete positioning move |
+| [`go-to-market`](./skills/go-to-market/SKILL.md) | Problem-to-launch GTM strategy with anti-fabrication guardrails |
+| [`investor-memo`](./skills/investor-memo/SKILL.md) | Founder-facing and VC-internal memos synced to `fundraising/facts.md` |
+| [`investor-materials`](./skills/investor-materials/SKILL.md) | Decks, one-pagers, accelerator apps, and models synced to `fundraising/facts.md` |
+| [`investor-outreach`](./skills/investor-outreach/SKILL.md) | Concise, personalized cold emails, warm intros, follow-ups, and updates |
 
-### Reference Skills (ref)
+### Reference Skills (13)
 
-Loaded automatically. You never call these.
-
-| Go | Discipline it holds |
-|----|---------------------|
-| [`go-standards`](./skills/go-standards/SKILL.md) | Naming, formatting, layout, and `golangci-lint` v2 configuration |
-| [`go-patterns`](./skills/go-patterns/SKILL.md) | Idiomatic Go patterns, concurrency, and error handling |
-| [`go-backend`](./skills/go-backend/SKILL.md) | HTTP handlers, middleware, service structs, `pgx/v5`, graceful shutdown |
-| [`go-testing`](./skills/go-testing/SKILL.md) | Table-driven tests, subtests, benchmarks, fuzzing, and coverage |
-
-| TypeScript & web | Discipline it holds |
-|------------------|---------------------|
-| [`typescript-standards`](./skills/typescript-standards/SKILL.md) | Naming, strict typing, ESLint v9 flat config, and project structure |
-| [`bun-backend`](./skills/bun-backend/SKILL.md) | API routes, Zod validation, typed middleware, Redis caching, `pg` pooling, graceful shutdown |
-| [`bun-runtime`](./skills/bun-runtime/SKILL.md) | Bun as runtime, package manager, bundler (`--target=bun`), and test runner |
-| [`frontend-patterns`](./skills/frontend-patterns/SKILL.md) | React, Next.js, state management, accessibility, and performance |
-
-| Data & API | Discipline it holds |
-|------------|---------------------|
-| [`api-design`](./skills/api-design/SKILL.md) | REST conventions (`/api/v1`), canonical error envelope, cursor pagination, versioning |
-| [`postgres-patterns`](./skills/postgres-patterns/SKILL.md) | Query optimization, indexing, schema design, standard RLS, and audit queries |
-| [`database-migrations`](./skills/database-migrations/SKILL.md) | Zero-downtime schema changes, `goose`, keyset backfills, and `sqlc` |
-
-| Ops | Discipline it holds |
-|-----|---------------------|
-| [`docker-patterns`](./skills/docker-patterns/SKILL.md) | Environment-neutral Compose, multi-stage builds, secrets handling, and `.dockerignore` |
-| [`conventional-commits`](./skills/conventional-commits/SKILL.md) | Conventional Commits 1.0.0 with SemVer correlation (including `!` / `BREAKING CHANGE`) |
-
-### Agents
-
-Dispatched autonomously or invoked directly with `@praxis:<name>` (or `--agent praxis:<name>`).
-
-| Agent | Watches for |
-|-------|-------------|
-| [`api`](./agents/api.md) | API contract design, validation, error envelopes, client-server consistency |
-| [`architecture`](./agents/architecture.md) | System design, scalability, ADRs, technical trade-offs |
-| [`database`](./agents/database.md) | PostgreSQL optimization, schema design, migrations, RLS, read-only `EXPLAIN ANALYZE` |
-| [`debug`](./agents/debug.md) | Systematic root-cause analysis and minimal regression-tested fixes |
-| [`documentation`](./agents/documentation.md) | Codemap generation, README updates, documentation freshness |
-| [`frontend`](./agents/frontend.md) | React, Next.js, Tailwind CSS, accessibility, responsive patterns |
-| [`go`](./agents/go.md) | Go security, concurrency, error handling, idiomatic patterns, performance |
-| [`infra`](./agents/infra.md) | Kubernetes, Dockerfiles, Compose, CI/CD, deployment configuration |
-| [`planning`](./agents/planning.md) | Single-session phased implementation planning for features and refactors |
-| [`security`](./agents/security.md) | Vulnerability detection, secrets scanning, OWASP Top 10:2021, separate dependency advisory |
-| [`tdd`](./agents/tdd.md) | Red-green-refactor enforcement with unit/integration separation |
-| [`typescript`](./agents/typescript.md) | Type safety, async correctness, security, Node/web patterns |
-| [`writing`](./agents/writing.md) | Architecture docs, investor materials, and explanatory plans with `unslop` |
+| Stack | Skill | Discipline |
+|-------|-------|------------|
+| Go | [`go-standards`](./skills/go-standards/SKILL.md) | Naming, formatting, layout, and `golangci-lint` v2 config |
+| Go | [`go-patterns`](./skills/go-patterns/SKILL.md) | Idiomatic Go patterns, concurrency, and error handling |
+| Go | [`go-backend`](./skills/go-backend/SKILL.md) | HTTP handlers, middleware, service structs, `pgx/v5`, shutdown |
+| Go | [`go-testing`](./skills/go-testing/SKILL.md) | Table-driven tests, subtests, benchmarks, fuzzing, coverage |
+| TS & web | [`typescript-standards`](./skills/typescript-standards/SKILL.md) | Naming, strict typing, ESLint v9 flat config, layout |
+| TS & web | [`bun-backend`](./skills/bun-backend/SKILL.md) | API routes, Zod validation, typed middleware, Redis, `pg` pooling |
+| TS & web | [`bun-runtime`](./skills/bun-runtime/SKILL.md) | Bun runtime, package manager, bundler (`--target=bun`), tests |
+| TS & web | [`frontend-patterns`](./skills/frontend-patterns/SKILL.md) | React, Next.js, state, accessibility, and performance |
+| Data & API | [`api-design`](./skills/api-design/SKILL.md) | REST conventions (`/api/v1`), error envelope, cursor pagination |
+| Data & API | [`postgres-patterns`](./skills/postgres-patterns/SKILL.md) | Indexing, schema design, standard RLS, and audit queries |
+| Data & API | [`database-migrations`](./skills/database-migrations/SKILL.md) | Zero-downtime schema changes, `goose`, keyset backfills, `sqlc` |
+| Ops | [`docker-patterns`](./skills/docker-patterns/SKILL.md) | Neutral Compose, multi-stage builds, secrets, `.dockerignore` |
+| Ops | [`conventional-commits`](./skills/conventional-commits/SKILL.md) | Conventional Commits 1.0.0 and SemVer correlation |
 
 ## Development
 
 ```bash
 make help          # Show all targets
-make validate      # Validate manifests, frontmatter, and claude plugin validate
-make list          # Show all agents and skills with descriptions
-make install       # Show local dev command (claude --plugin-dir)
-make release       # Validate + bump version + commit + tag + push
+make validate      # Validate skill frontmatter, scripts, and README links
+make list          # Show all skills with descriptions
+make install       # Show npx skills install commands
+make release       # Validate + tag next semver + push
 ```
-
-<details>
-<summary><strong>Architecture</strong> — how Claude Code loads plugins, agents, and skills</summary>
-
-<br>
-
-<p align="center">
-  <img src="assets/claude_code_architecture_layers.svg" alt="Claude Code Architecture Layers" width="700" />
-</p>
-
-<p align="center">
-  <img src="assets/claude_code_runtime_invocation_flow.svg" alt="Claude Code Runtime Invocation Flow" width="700" />
-</p>
-
-</details>
 
 ## Why "Praxis"
 
-From Ancient Greek **πρᾶξις** (*prâxis*), meaning "action" or "practice," specifically the kind of doing where you learn by doing. Aristotle distinguished three kinds of knowledge:
-
-| Kind | Means | Where it shows up |
-|------|-------|-------------------|
-| **theoria** | Contemplation (knowing for the sake of knowing) | Math, philosophy, cosmology |
-| **techne** | Craft (knowing how to make things) | Building, medicine, art |
-| **praxis** | Knowledge from engaged action: act, reflect, adjust, act again | This repo |
-
-The distinction that matters is praxis against techne. Techne produces an external product like a house or a sculpture; praxis transforms the practitioner. This repo evolves as you use it, notice what breaks or is missing, and refine the skills through practice.
+From Ancient Greek **πρᾶξις** (*prâxis*), knowledge gained from engaged action: act, reflect, adjust, act again. Unlike *techne* (which produces a finished artifact once), praxis changes how the practitioner works. This toolkit evolves as you use it, notice what breaks, and tighten the skills.
 
 ## Credits
 
-Nothing here is copied verbatim. Each source below contributed an idea reimplemented in this repo's own voice; licences are noted where the source carries one.
+Nothing here is copied verbatim. Each source contributed an idea reimplemented in this repo's own voice; licences are noted where present.
+
+<details>
+<summary><strong>Credits &amp; inspirations (29 sources)</strong></summary>
+
+<br>
 
 | Skill | Source | Licence | What it contributed |
 |-------|--------|---------|---------------------|
@@ -268,7 +208,6 @@ Nothing here is copied verbatim. Each source below contributed an idea reimpleme
 | `security-audit` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC BY-SA 4.0 | Invariants-before-vulnerabilities modelling, the refutation gates, and the `## Rationalizations to Reject` house pattern |
 | `security-audit` | [google/mantis](https://github.com/google/mantis) | Apache-2.0 | Severity caps, wave-based hunting, and the barrier-not-transport rule |
 | `security-audit` | [OWASP Secure Agent Playbook](https://github.com/OWASP/secure-agent-playbook) | CC BY 4.0 | The agentic and MCP attack class |
-| `security-audit` | Anthropic's `claude-security` plugin and the `security-review` command shipped with Claude Code | — | The adversarial panel, the severity-versus-confidence split, and coverage-honesty reporting |
 | `reverse-engineer` | [aicodeking/leanrea](https://github.com/aicodeking/leanrea) | MIT | The cost-ordered funnel, imports-as-capability-map framing, batched recon, and the slice-don't-cat context defense |
 | `reverse-engineer` | [morluto/rea](https://github.com/morluto/rea) | MIT | The Observed/Inferred/Unknown contract, the rule against turning incomplete evidence into behavioral absence, summary-first drilling, and untrusted-target-content handling. Drivable as an optional MCP, never required |
 | `state-audit` | A widely shared one-line prompt by [Steve Ruiz](https://x.com/steveruizok), October 2026 (*"find all of the implicit state machines in my app"*) | — | The premise and objections: the reachability gate answers the call for a real code path behind every suspicious transition, the three-verdict triage answers "some are normal and not worth changing", and the representation-versus-behavior split answers "without breaking anything" |
@@ -277,9 +216,11 @@ Nothing here is copied verbatim. Each source below contributed an idea reimpleme
 | `state-audit` | [Fowler, *Parallel Change*](https://martinfowler.com/bliki/ParallelChange.html) | — | Expand → migrate → contract, run over characterization tests |
 | `state-audit` | [Netlify's Agent Experience principles](https://www.netlify.com/agent-experience/) | — | The AX criteria, read at codebase level |
 
+</details>
+
 ## Contributing
 
-Open an issue or PR. If you're adding a skill, run `make validate` before pushing.
+Open an issue or PR. Run `make validate` before pushing.
 
 ## License
 

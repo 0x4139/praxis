@@ -6,7 +6,7 @@ Find what the scanner and claim ledger missed by running isolated adversarial re
 
 Run **one** fresh-eyes reviewer pass (prefer an external model family from `providers.md` when installed; otherwise dispatch one fresh isolated subagent). Give it:
 - The raw diff (or target files)
-- Relevant `CLAUDE.md` / repo invariants
+- Relevant repo instruction files (`AGENTS.md`, etc.) and invariants
 - The Claim Ledger from `claim.md`
 - Surviving scanner leads from `scan.md`
 - The `S1–S8` class definitions from `taxonomy.md`

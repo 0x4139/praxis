@@ -42,7 +42,7 @@ Before reviewing lines in isolation, gather history and caller context for modif
 Check installed CLIs without installing anything or touching network auth:
 
 ```bash
-for b in claude codex gemini agy; do
+for b in codex gemini agy; do
   printf "%-8s %s\n" "$b" "$(command -v "$b" 2>/dev/null || echo missing)"
 done
 ```

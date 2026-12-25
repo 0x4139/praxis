@@ -16,7 +16,7 @@ Follow a named path. Each of these is a defined route through a known architectu
 
 ## Hypothesis Cards
 
-When a question needs more than one hop, write it down as a card — the same primitive the `debug` agent uses, because it is the right one:
+When a question needs more than one hop, write it down as a structured hypothesis card:
 
 ```md
 **Hypothesis.** The licence check is enforced client-side only; the endpoint is telemetry.

@@ -5,7 +5,7 @@ description: Generate design token sets, audit UI visual consistency with WCAG c
 
 # Design System
 
-Generate tokens, audit visual consistency, and catch generic AI-styled UI. Invoke directly with `/praxis:design-system` or load when styling changes need a structured check.
+Generate tokens, audit visual consistency, and catch generic AI-styled UI. Invoke directly with `design-system` or load when styling changes need a structured check.
 
 ## When to Activate
 
@@ -16,7 +16,7 @@ Generate tokens, audit visual consistency, and catch generic AI-styled UI. Invok
 
 ## Modes
 
-### Mode 1: Generate (`/praxis:design-system generate`)
+### Mode 1: Generate (`design-system generate`)
 
 Extract existing conventions and produce `DESIGN.md`, `design-tokens.json`, and `design-preview.html`:
 
@@ -26,7 +26,7 @@ Extract existing conventions and produce `DESIGN.md`, `design-tokens.json`, and 
 4. **Document rationale in `DESIGN.md`.** Record palette polarity, font pairing and fallbacks, spacing unit, contrast pairs checked, and component rules.
 5. **Create `design-preview.html`.** Build one self-contained HTML preview rendering color swatches with hex + contrast ratios, type scale specimens, spacing bars, buttons, inputs, and card/alert states.
 
-### Mode 2: Visual Audit (`/praxis:design-system audit`)
+### Mode 2: Visual Audit (`design-system audit`)
 
 Score the UI across 10 dimensions (0–10 each). Use a browser MCP if available (inspecting rendered pages at desktop and mobile viewports); otherwise run a **static fallback** reading CSS/Tailwind/TSX files directly and flagging any check that requires live rendering (such as computed contrast over images).
 
@@ -43,7 +43,7 @@ Score the UI across 10 dimensions (0–10 each). Use a browser MCP if available 
 
 Output a table of dimension scores, then concrete fixes ordered by severity with `file:line` references. Mark any score inferred without a live browser as `(static)`.
 
-### Mode 3: AI Slop Detection (`/praxis:design-system slop-check`)
+### Mode 3: AI Slop Detection (`design-system slop-check`)
 
 Flag generic AI-generated visual patterns with exact `file:line` evidence and a concrete replacement tied to the project's domain:
 
@@ -58,10 +58,10 @@ Flag generic AI-generated visual patterns with exact `file:line` evidence and a 
 ## Examples
 
 ```
-/praxis:design-system generate --style minimal --palette earth-tones
-/praxis:design-system audit --url http://localhost:3000 --pages / /pricing /docs
-/praxis:design-system audit                      # static fallback over repo styling
-/praxis:design-system slop-check
+design-system generate --style minimal --palette earth-tones
+design-system audit --url http://localhost:3000 --pages / /pricing /docs
+design-system audit                              # static fallback over repo styling
+design-system slop-check
 ```
 
 ## Related Skills

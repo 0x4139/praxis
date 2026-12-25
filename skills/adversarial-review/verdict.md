@@ -53,6 +53,6 @@ Point straight to the right next step without doing edits unasked:
 
 - Confirmed exploitability or threat-boundary question → `security-audit`
 - Flag soup, stuck state, or conflicting booleans → `state-audit`
-- Confirmed bug or regression to fix → `debug` agent
-- `S4` test theatre to replace with real failing-first tests → `tdd` agent
+- Confirmed bug or regression → root-cause debugging and a minimal targeted fix
+- `S4` test theatre → replace with real failing-first tests
 - Want this gate automated on every PR or agent stop → `harness-design`

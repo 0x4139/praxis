@@ -60,9 +60,8 @@ When they conflict, **UX wins, then DX, then AX** — and `decide` records the t
 
 ## Related Skills
 
-- `debug` agent — when there is one specific symptom to chase. Run that first; a state audit is the follow-up when the cause turns out to be an unowned mode.
+- `adversarial-review` — integrity and diff review for sandbagging, silent fallbacks, test theatre, and regressions before committing to a deeper state audit.
 - `typescript-standards` / `go-patterns` — the language-level encoding of a decided machine: discriminated unions, exhaustive switches, `as const`.
 - `database-migrations` — when the machine is a persisted status column and the verdict requires a schema change.
-- `adversarial-review` — integrity and diff review for sandbagging, silent fallbacks, test theatre, and regressions before committing to a deeper state audit.
 - `security-audit` — its Logic and State class is the adversarial read of the same surface: not "can a user get stuck" but "can a dishonest user profit".
 - `blueprint` — when `decide` produces more `model` verdicts than one session can carry.

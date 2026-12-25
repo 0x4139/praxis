@@ -6,7 +6,7 @@ user-invocable: false
 
 # PostgreSQL Patterns
 
-Quick reference for PostgreSQL best practices. For deep reviews, use the `database` agent.
+Quick reference for PostgreSQL best practices.
 
 ## When to Activate
 
@@ -162,6 +162,5 @@ GRANT USAGE ON SCHEMA public TO app_role;
 
 ## Related
 
-- Agent: `database` — Database review workflow
 - Skill: `go-backend` / `bun-backend` — Backend patterns
 - Skill: `database-migrations` — Zero-downtime schema changes and rollbacks

@@ -39,7 +39,7 @@ Lead with what they asked. The document holds the detail; the message holds the 
 
 Name the next step rather than leaving it implicit:
 
-- **`documentation` agent** — to turn settled understanding into committed codemaps in their own repo. This skill stays read-only on its target and writes only into its workspace; that agent owns in-repo docs.
+- **Committed codemaps** — turn settled understanding into docs inside your own repo. This skill stays read-only on its target and writes only into its workspace.
 - **`security-audit`** — where the question has turned from "what does this do" into "is this exploitable". The findings doc's map and boundaries seed its model stage directly.
 - **`blueprint`** or **`distill`** — where the understanding is now the basis for building something.
 - **Another run of this skill** — on a note from the findings doc, framed as its own fact list.

@@ -39,7 +39,7 @@ Specifically: keep the `file:line` paths, keep the row counts, keep the dropped 
 
 The register is only AX if it is found. Three lines of plumbing, and they are the cheapest part of the audit:
 
-1. **A pointer in `AGENTS.md` or `CLAUDE.md`** — one directive sentence, not a description: *"Before changing any lifecycle, mode, or status field, read `STATE-MACHINES.md`. Machines listed there have transition tables; do not add a boolean flag beside one."* Directive, short, and placed where the agent already reads.
+1. **A pointer in `AGENTS.md` (or your repo's agent instructions file)** — one directive sentence, not a description: *"Before changing any lifecycle, mode, or status field, read `STATE-MACHINES.md`. Machines listed there have transition tables; do not add a boolean flag beside one."* Directive, short, and placed where the agent already reads.
 2. **A back-pointer from the code** — one comment at each modelled machine's transition function naming the register section. An agent arriving from a stack trace never sees the root of the repo.
 3. **The exhaustive switch as the real enforcement.** Documentation drifts; a compile error does not. If adding a state to the union does not break every site that must change, the AX claim in the register is false — fix the switches, not the prose.
 
